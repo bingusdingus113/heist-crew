@@ -59,7 +59,7 @@ local function edge(parent: Instance, anchor: Vector2, position: UDim2, size: UD
 		Position = position,
 		Size = size,
 		BackgroundColor3 = Color3.new(0, 0, 0),
-		BackgroundTransparency = 1,
+		BackgroundTransparency = 0, -- the gradient below fades it out toward the middle
 		BorderSizePixel = 0,
 	}, {
 		make("UIGradient", {
