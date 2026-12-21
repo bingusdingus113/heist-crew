@@ -14,6 +14,12 @@ local Props = require(script.Parent.Props)
 -- the sculpted models (tools/sculpt), each a MeshKit.ModelData
 local Meshes = {
 	Hatchback = require(script.Parent.Meshes.Hatchback) :: MeshKit.ModelData,
+	CatwalkStair = require(script.Parent.Meshes.CatwalkStair) :: MeshKit.ModelData,
+	FenceBoards = require(script.Parent.Meshes.FenceBoards) :: MeshKit.ModelData,
+	FencePost = require(script.Parent.Meshes.FencePost) :: MeshKit.ModelData,
+	RailingPier = require(script.Parent.Meshes.RailingPier) :: MeshKit.ModelData,
+	RailingWall = require(script.Parent.Meshes.RailingWall) :: MeshKit.ModelData,
+	WarnSign = require(script.Parent.Meshes.WarnSign) :: MeshKit.ModelData,
 	PlazaLamp = require(script.Parent.Meshes.PlazaLamp) :: MeshKit.ModelData,
 	ParkBench = require(script.Parent.Meshes.ParkBench) :: MeshKit.ModelData,
 	StreetBin = require(script.Parent.Meshes.StreetBin) :: MeshKit.ModelData,
@@ -149,39 +155,37 @@ local function fence(parent: Instance, a: Vector3, b: Vector3, height: number)
 	local flatA, flatB = Vector3.new(a.X, 0, a.Z), Vector3.new(b.X, 0, b.Z)
 	local length = (flatB - flatA).Magnitude
 	local dir = (flatB - flatA).Unit
-	local rot = CFrame.lookAt(Vector3.zero, dir)
+	local rot = CFrame.lookAt(Vector3.zero, dir) -- the rails and posts on local +X
 	local count = math.max(1, math.floor(length / 8))
-	for i = 0, count do
-		local p = flatA:Lerp(flatB, i / count)
-		box(
-			m,
-			"Post",
-			Vector3.new(0.6, height + 0.4, 0.6),
-			CFrame.new(p.X, GRASS + (height + 0.4) / 2, p.Z) * rot,
-			C.WoodDark
-		)
-	end
 	local mid = (flatA + flatB) / 2
-	for _, y in { 1.2, height - 0.6 } do
-		box(
-			m,
-			"Rail",
-			Vector3.new(0.3, 0.4, length),
-			CFrame.new(mid.X, GRASS + y, mid.Z) * rot,
-			C.WoodDark,
-			DECOR
-		)
-	end
+	-- one invisible wall to bump into; the boards, rails and posts are sculpted
 	box(
 		m,
 		"Boards",
-		Vector3.new(0.2, height - 0.2, length),
-		CFrame.new(mid.X, GRASS + height / 2, mid.Z) * rot,
+		Vector3.new(0.6, height + 0.2, length),
+		CFrame.new(mid.X, GRASS + (height + 0.2) / 2, mid.Z) * rot,
 		FENCE,
-		{
-			Material = Enum.Material.WoodPlanks,
-		}
+		HIDDEN
 	)
+	local tall = height / 7
+	for i = 0, count do
+		local p = flatA:Lerp(flatB, i / count)
+		MeshKit.place(
+			m,
+			Meshes.FencePost,
+			CFrame.new(p.X, GRASS, p.Z) * rot,
+			{ stretch = Vector3.new(1, tall, 1) }
+		)
+		if i < count then
+			local q = flatA:Lerp(flatB, (i + 0.5) / count)
+			MeshKit.place(
+				m,
+				Meshes.FenceBoards,
+				CFrame.new(q.X, GRASS, q.Z) * rot,
+				{ stretch = Vector3.new(1, tall, length / count / 8) }
+			)
+		end
+	end
 	return m
 end
 
@@ -190,23 +194,21 @@ local function railing(parent: Instance, x: number, z0: number, z1: number)
 	local m = Build.model(parent, "Railing")
 	local length = z1 - z0
 	local mid = (z0 + z1) / 2
-	box(m, "LowWall", Vector3.new(1.2, 1.6, length), CFrame.new(x, F + 0.8, mid), STONE)
-	box(m, "WallCap", Vector3.new(1.5, 0.3, length + 0.2), CFrame.new(x, F + 1.75, mid), STONE_DARK, DECOR)
+	-- invisible stand-ins: the wall with its railings (too tall to hop) and the piers
+	box(m, "LowWall", Vector3.new(1.5, 4.9, length), CFrame.new(x, F + 2.45, mid), STONE, HIDDEN)
 	local piers = math.max(1, math.floor(length / 9))
+	local span = length / piers
 	for i = 0, piers do
-		local z = z0 + length * i / piers
-		box(m, "Pier", Vector3.new(1.8, 5.2, 1.8), CFrame.new(x, F + 2.6, z), STONE)
-		box(m, "PierCap", Vector3.new(2.2, 0.4, 2.2), CFrame.new(x, F + 5.4, z), STONE_DARK, DECOR)
-		ball(m, "PierBall", 1, CFrame.new(x, F + 6.1, z), STONE_DARK, DECOR)
-	end
-	box(m, "TopRail", Vector3.new(0.25, 0.25, length), CFrame.new(x, F + 4.6, mid), C.Black, DECOR)
-	local bars = math.floor(length / 1.2)
-	for i = 1, bars - 1 do
-		local z = z0 + length * i / bars
-		local nearPier = math.abs((z - z0) / length * piers - math.floor((z - z0) / length * piers + 0.5))
-			* (length / piers)
-		if nearPier > 1.1 then
-			box(m, "Bar", Vector3.new(0.18, 2.9, 0.18), CFrame.new(x, F + 3.2, z), C.Black, DECOR)
+		local z = z0 + span * i
+		box(m, "Pier", Vector3.new(1.8, 5.2, 1.8), CFrame.new(x, F + 2.6, z), STONE, HIDDEN)
+		MeshKit.place(m, Meshes.RailingPier, CFrame.new(x, F, z))
+		if i < piers then
+			MeshKit.place(
+				m,
+				Meshes.RailingWall,
+				CFrame.new(x, F, z + span / 2),
+				{ stretch = Vector3.new(1, 1, (span - 1.8) / 10) }
+			)
 		end
 	end
 	return m
@@ -928,7 +930,7 @@ local function backAreas(parent: Instance)
 
 	-- fences around the grounds
 	local fences = Build.model(m, "Fences")
-	fence(fences, Vector3.new(-44.5, 0, alley.z0), Vector3.new(-44.5, 0, Layout.Street.frontNorth - 0.2), 7)
+	fence(fences, Vector3.new(-44.5, 0, Layout.Street.frontNorth - 0.2), Vector3.new(-44.5, 0, alley.z0), 7)
 	fence(fences, Vector3.new(-44.5, 0, alley.z0), Vector3.new(152.5, 0, alley.z0), 7)
 	fence(fences, Vector3.new(152.5, 0, alley.z0), Vector3.new(152.5, 0, 10), 7)
 	return m
@@ -1354,7 +1356,7 @@ local function roofs(parent: Instance)
 			DECOR
 		)
 	end
-	-- stairs up to the vault roof
+	-- stairs up to the vault roof: invisible steps to walk on, a sculpted steel stair to see
 	local steps = 8
 	local rise = (vaultRoof - deckTop) / steps
 	for i = 1, steps do
@@ -1365,27 +1367,10 @@ local function roofs(parent: Instance)
 			Vector3.new(0.8, 0.25, z1 - z0),
 			CFrame.new(x, deckTop + i * rise - 0.12, (z0 + z1) / 2),
 			C.Steel,
-			{
-				Material = Enum.Material.DiamondPlate,
-			}
-		)
-		box(
-			walk,
-			"Stringer",
-			Vector3.new(0.7, i * rise - 0.05, 0.2),
-			CFrame.new(x, deckTop + (i * rise - 0.05) / 2, z0),
-			C.Charcoal,
-			DECOR
-		)
-		box(
-			walk,
-			"Stringer",
-			Vector3.new(0.7, i * rise - 0.05, 0.2),
-			CFrame.new(x, deckTop + (i * rise - 0.05) / 2, z1),
-			C.Charcoal,
-			DECOR
+			HIDDEN
 		)
 	end
+	MeshKit.place(walk, Meshes.CatwalkStair, CFrame.new(85.6, deckTop, (z0 + z1) / 2))
 	-- along the vault roof, then north to the skylight
 	local sky = Layout.VaultSkylight
 	local vx = (sky.x0 + sky.x1) / 2
@@ -1395,12 +1380,13 @@ local function roofs(parent: Instance)
 	Exhibits.railing(walk, Vector3.new(92.2, 0, z0 + 0.2), Vector3.new(vx - 1.2, 0, z0 + 0.2), top, C.Stripe)
 	Exhibits.railing(walk, Vector3.new(vx + 1, 0, sky.z1 + 1), Vector3.new(vx + 1, 0, z1), top, C.Stripe)
 	local warn = CFrame.new(vx + 2.2, vaultRoof, sky.z1 + 2)
-	post(walk, "WarnPost", 3.4, 0.3, warn, C.Charcoal, DECOR)
-	local warnSign =
-		box(walk, "WarnSign", Vector3.new(2.6, 1.6, 0.1), warn * CFrame.new(0, 3.6, 0), C.Stripe, DECOR)
-	Build.text(
-		warnSign,
-		Enum.NormalId.Back,
+	post(walk, "WarnPost", 4.5, 0.3, warn, C.Charcoal, HIDDEN)
+	MeshKit.place(walk, Meshes.WarnSign, warn)
+	Exhibits.writeOn(
+		walk,
+		Meshes.WarnSign,
+		"Sign",
+		warn,
 		"SKYLIGHT\nDO NOT STEP",
 		{ color = C.Black, font = Enum.Font.GothamBlack }
 	)

@@ -18,6 +18,18 @@ local MeshKit = require(script.Parent.MeshKit)
 local Props = require(script.Parent.Props)
 
 local LaneLampMesh = require(script.Parent.Meshes.LaneLamp) :: MeshKit.ModelData
+local Exhibits = require(script.Parent.ExhibitProps)
+local Meshes = {
+	ClosureBanner = require(script.Parent.Meshes.ClosureBanner) :: MeshKit.ModelData,
+	ClosureNotice = require(script.Parent.Meshes.ClosureNotice) :: MeshKit.ModelData,
+	FenceFoot = require(script.Parent.Meshes.FenceFoot) :: MeshKit.ModelData,
+	FencePanel = require(script.Parent.Meshes.FencePanel) :: MeshKit.ModelData,
+	FondueScene = require(script.Parent.Meshes.FondueScene) :: MeshKit.ModelData,
+	GiantCheeseWheel = require(script.Parent.Meshes.GiantCheeseWheel) :: MeshKit.ModelData,
+	RoadBarrier = require(script.Parent.Meshes.RoadBarrier) :: MeshKit.ModelData,
+	RoadCracks = require(script.Parent.Meshes.RoadCracks) :: MeshKit.ModelData,
+	WorkLight = require(script.Parent.Meshes.WorkLight) :: MeshKit.ModelData,
+}
 
 local C = Build.Palette
 local box, wedge, cyl, ball, post = Build.box, Build.wedge, Build.cylinder, Build.ball, Build.post
@@ -938,50 +950,46 @@ local function roadClosure(parent: Instance, x: number, toward: number, notice: 
 	end
 	local roadMid = u((STREET.roadZ0 + STREET.roadZ1) / 2)
 
-	-- temporary fence panels on concrete feet
-	local fenceTop = ROAD + 7.6
+	-- temporary mesh fence panels clamped together on concrete feet
+	local bay = (2 * half - 1.2) / 4
 	for i = 0, 4 do
-		local p = -half + 0.6 + i * (2 * half - 1.2) / 4
+		local p = -half + 0.6 + i * bay
 		local g = groundAt(p)
-		box(m, "FenceFoot", Vector3.new(2.4, 0.5, 1), at(p, g + 0.25, 0), C.Concrete, SOLID)
-		box(
-			m,
-			"FencePost",
-			Vector3.new(0.25, fenceTop - g - 0.5, 0.25),
-			at(p, (fenceTop + g + 0.5) / 2, 0),
-			C.Steel,
-			TRIM
-		)
-	end
-	for _, y in { ROAD + 1, fenceTop } do
-		box(m, "FenceRail", Vector3.new(2 * half - 1, 0.2, 0.2), at(0, y, 0), C.Steel, TRIM)
-	end
-	box(
-		m,
-		"FenceMesh",
-		Vector3.new(2 * half - 1.2, fenceTop - ROAD - 1.1, 0.08),
-		at(0, (fenceTop + ROAD + 1) / 2, 0),
-		Color3.fromRGB(196, 202, 210),
-		{ decor = true, Transparency = 0.55, CastShadow = false }
-	)
-	local banner = box(m, "Banner", Vector3.new(12, 2.6, 0.1), at(roadMid, ROAD + 5.4, -0.15), C.Red, TRIM)
-	lettering(banner, "ROAD CLOSED", C.White, false, Enum.Font.GothamBlack)
-	local plate = box(m, "Notice", Vector3.new(4.6, 3.2, 0.1), at(u(z0 + 3), F + 4.6, -0.15), C.Stripe, TRIM)
-	lettering(plate, notice, C.Black, false, Enum.Font.GothamBlack)
-
-	-- striped barriers and cones on the players' side
-	for _, z in { 57.5, 64.5, 71.5 } do
-		local base = at(u(z), ROAD, -2.6)
-		for i = 0, 4 do
-			box(
+		box(m, "FenceFoot", Vector3.new(2.4, 0.5, 1), at(p, g + 0.25, 0), C.Concrete, INVISIBLE)
+		MeshKit.place(m, Meshes.FenceFoot, at(p, g, 0), { shadows = false })
+		if i < 4 then
+			MeshKit.place(
 				m,
-				"BarrierStripe",
-				Vector3.new(1.3, 0.9, 0.2),
-				base * CFrame.new(-2.6 + i * 1.3, 2.6, 0),
-				if i % 2 == 0 then C.Red else C.White,
-				TRIM
+				Meshes.FencePanel,
+				at(p + bay / 2, ROAD, 0),
+				{ stretch = Vector3.new(bay / 9.6, 1, 1) }
 			)
 		end
+	end
+	local banner = at(roadMid, ROAD + 5.4, -0.15)
+	MeshKit.place(m, Meshes.ClosureBanner, banner, { shadows = false })
+	Exhibits.writeOn(
+		m,
+		Meshes.ClosureBanner,
+		"Text",
+		banner,
+		"ROAD CLOSED",
+		{ color = C.White, font = Enum.Font.GothamBlack }
+	)
+	local plate = at(u(z0 + 3), F + 4.6, -0.15)
+	MeshKit.place(m, Meshes.ClosureNotice, plate, { shadows = false })
+	Exhibits.writeOn(
+		m,
+		Meshes.ClosureNotice,
+		"Text",
+		plate,
+		notice,
+		{ color = C.Black, font = Enum.Font.GothamBlack }
+	)
+
+	-- striped barriers with flashing lamps, and cones, on the players' side
+	for _, z in { 57.5, 64.5, 71.5 } do
+		local base = at(u(z), ROAD, -2.6)
 		for _, side in { -1, 1 } do
 			box(
 				m,
@@ -989,10 +997,10 @@ local function roadClosure(parent: Instance, x: number, toward: number, notice: 
 				Vector3.new(0.25, 3, 1.6),
 				base * CFrame.new(side * 3.0, 1.5, 0),
 				C.White,
-				SOLID
+				INVISIBLE
 			)
 		end
-		post(m, "Beacon", 0.6, 0.55, base * CFrame.new(-3.0, 3.0, 0), C.Orange, GLOW)
+		MeshKit.place(m, Meshes.RoadBarrier, base)
 	end
 	for i, z in { 54, 61, 68, 75 } do
 		Props.cone(m, at(u(z), ROAD, if i % 2 == 0 then -5.4 else -4.6))
@@ -1001,114 +1009,36 @@ local function roadClosure(parent: Instance, x: number, toward: number, notice: 
 	-- the reason for the roadworks, behind the fence
 	local work = at(roadMid, ROAD, 11)
 	if scene == "fondue" then
-		box(
-			m,
-			"Hole",
-			Vector3.new(7, 0.06, 5),
-			work * CFrame.new(0, 0.03, 0),
-			Color3.fromRGB(24, 22, 26),
-			TRIM
-		)
-		cyl(m, "BurstPipe", 7.4, 1.2, work * CFrame.new(0, -0.1, 0.6), C.Brass, METAL)
-		post(
-			m,
-			"Fondue",
-			0.14,
-			4.4,
-			work * CFrame.new(-0.6, 0.02, -0.8),
-			C.Cheese,
-			with(TRIM, { Reflectance = 0.15 })
-		)
-		post(
-			m,
-			"Fondue",
-			0.12,
-			6.5,
-			work * CFrame.new(1.2, 0.01, -4.6),
-			C.Cheese,
-			with(TRIM, { Reflectance = 0.15 })
-		)
-		post(
-			m,
-			"Fondue",
-			0.1,
-			3,
-			work * CFrame.new(-2.8, 0.01, -7.2),
-			C.Cheese,
-			with(TRIM, { Reflectance = 0.15 })
-		)
-		for _, b in { { -0.4, 0.9, 0.2 }, { 0.8, 0.6, -0.6 }, { -1.3, 1.2, -1.2 } } do
-			ball(m, "Bubble", b[2], work * CFrame.new(b[1], 0.2, b[3]), C.CheeseLight, TRIM)
-		end
-		for i = 0, 2 do
-			box(
-				m,
-				"Sandbag",
-				Vector3.new(1.8, 0.7, 1),
-				work
-					* CFrame.new(-4.8 + i * 0.2, 0.35 + (if i == 2 then 0.7 else 0), -1 + i * 1.1)
-					* yaw(10 * i),
-				Color3.fromRGB(196, 176, 130),
-				TRIM
-			)
-		end
-		ball(m, "SandPile", 4, work * CFrame.new(4.8, -0.6, 1.6), Color3.fromRGB(214, 186, 120), TRIM)
-		box(
-			m,
-			"ShovelHandle",
-			Vector3.new(0.2, 3.6, 0.2),
-			work * CFrame.new(4.6, 2.4, 1.4) * CFrame.Angles(0.3, 0, 0.25),
-			C.Wood,
-			TRIM
-		)
+		-- a burst fondue main, still gushing, sandbagged off
+		MeshKit.place(m, Meshes.FondueScene, work)
 	else
 		-- a giant runaway cheese wheel, stuck in the road where it landed
 		local wheel = work * CFrame.new(0, 6.2, 0) * yaw(14) * CFrame.Angles(math.rad(10), 0, 0)
-		cyl(m, "GiantCheese", 5.4, 15, wheel * Build.ALONG_Z, C.Cheese, SOLID)
-		cyl(m, "GiantRind", 4.8, 15.6, wheel * Build.ALONG_Z, C.Rind, TRIM)
-		for _, hole in
-			{
-				{ -3.2, 2.6, 2.6 },
-				{ 2.8, 3.4, 1.8 },
-				{ 1.2, -2.4, 2.2 },
-				{ -2.2, -1.2, 1.4 },
-				{ 4.4, -0.6, 1.2 },
-			}
-		do
-			cyl(
-				m,
-				"CheeseHole",
-				0.12,
-				hole[3],
-				wheel * CFrame.new(hole[1], hole[2], -2.72) * Build.ALONG_Z,
-				Color3.fromRGB(226, 166, 40),
-				TRIM
-			)
-		end
-		box(
+		cyl(m, "GiantCheese", 5.4, 15, wheel * Build.ALONG_Z, C.Cheese, INVISIBLE)
+		MeshKit.place(m, Meshes.GiantCheeseWheel, wheel)
+		Exhibits.writeOn(
 			m,
-			"ParkingTicket",
-			Vector3.new(1, 1.4, 0.06),
-			wheel * CFrame.new(-5.2, 0.4, -2.76),
-			C.White,
-			TRIM
+			Meshes.GiantCheeseWheel,
+			"Ticket",
+			wheel,
+			"PARKING\nFINE\n\nno rolling\nzone",
+			{ color = C.Red, font = Enum.Font.GothamBold }
 		)
-		for i = 0, 4 do
-			box(
-				m,
-				"Crack",
-				Vector3.new(0.3, 0.05, 6),
-				work * CFrame.new(0, 0.03, 0) * yaw(i * 72 + 20) * CFrame.new(0, 0, -7),
-				Color3.fromRGB(28, 28, 32),
-				TRIM
-			)
-		end
+		MeshKit.place(m, Meshes.RoadCracks, work * yaw(30), { shadows = false })
 	end
-	-- a work light
+	-- a floodlight tower lighting the works
 	local lampBase = at(u(z1 - 6), F, 4)
-	post(m, "LightMast", 8, 0.4, lampBase, C.Stripe, TRIM)
-	local lamp =
-		box(m, "WorkLight", Vector3.new(2, 1.2, 0.6), lampBase * CFrame.new(0, 8.2, 0), C.White, GLOW)
+	local aim = Vector3.new(work.Position.X, lampBase.Position.Y, work.Position.Z)
+	local tower = CFrame.lookAt(lampBase.Position, aim)
+	MeshKit.place(m, Meshes.WorkLight, tower)
+	local lamp = box(
+		m,
+		"WorkLight",
+		Vector3.new(0.4, 0.4, 0.4),
+		MeshKit.at(Meshes.WorkLight, "Lamp", tower),
+		C.White,
+		{ decor = true, Transparency = 1, CastShadow = false }
+	)
 	Build.pointLight(lamp, Color3.fromRGB(255, 236, 200), 26, 1.3)
 end
 

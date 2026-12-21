@@ -9,6 +9,12 @@ local MeshKit = require(script.Parent.MeshKit)
 -- the sculpted models (tools/sculpt/props_hall.py)
 local Meshes = {
 	ColumnHall = require(script.Parent.Meshes.ColumnHall) :: MeshKit.ModelData,
+	BannerFacade = require(script.Parent.Meshes.BannerFacade) :: MeshKit.ModelData,
+	BannerGouda = require(script.Parent.Meshes.BannerGouda) :: MeshKit.ModelData,
+	BannerHall = require(script.Parent.Meshes.BannerHall) :: MeshKit.ModelData,
+	BannerWelcome = require(script.Parent.Meshes.BannerWelcome) :: MeshKit.ModelData,
+	SafetyRailBay = require(script.Parent.Meshes.SafetyRailBay) :: MeshKit.ModelData,
+	SafetyRailPost = require(script.Parent.Meshes.SafetyRailPost) :: MeshKit.ModelData,
 	ColumnPortico = require(script.Parent.Meshes.ColumnPortico) :: MeshKit.ModelData,
 	Pedestal = require(script.Parent.Meshes.Pedestal) :: MeshKit.ModelData,
 	Stanchion = require(script.Parent.Meshes.Stanchion) :: MeshKit.ModelData,
@@ -51,7 +57,6 @@ local Frames: { [string]: MeshKit.ModelData } = {
 
 local C = Build.Palette
 local box, wedge, cyl, ball, post = Build.box, Build.wedge, Build.cylinder, Build.ball, Build.post
-local ALONG_Z = Build.ALONG_Z
 local DECOR = { decor = true }
 -- an invisible stand-in that players bump into, under a sculpted model
 local HIDDEN = { Transparency = 1, CastShadow = false, CanQuery = false, CanTouch = false }
@@ -403,6 +408,14 @@ function Exhibits.palm(parent: Instance, base: CFrame, seed: number): Model
 	return m
 end
 
+-- The banner sizes the museum uses are sculpted: cloth in soft folds, a gilt braid, tassels.
+local BANNERS: { [string]: MeshKit.ModelData } = {
+	["12x4.5"] = Meshes.BannerHall,
+	["14x4"] = Meshes.BannerWelcome,
+	["3.4x8"] = Meshes.BannerGouda,
+	["4x12"] = Meshes.BannerFacade,
+}
+
 -- Vertical cloth banner hanging from a rod. `base` is the rod's centre.
 function Exhibits.banner(
 	parent: Instance,
@@ -414,6 +427,14 @@ function Exhibits.banner(
 	ink: Color3
 ): Model
 	local m = Build.model(parent, "Banner")
+	local data = BANNERS[`{width}x{height}`]
+	if data then
+		MeshKit.place(m, data, base, { colors = { Cloth = cloth, Pocket = cloth } })
+		for _, side in { "Front", "Back" } do
+			writeOn(m, data, side, base, text, { color = ink, padding = 0.1 })
+		end
+		return m
+	end
 	cyl(m, "Rod", width + 1, 0.3, base, GOLD, DECOR)
 	for _, x in { -width / 2 - 0.5, width / 2 + 0.5 } do
 		ball(m, "Finial", 0.5, base * CFrame.new(x, 0, 0), GOLD, DECOR)
@@ -512,13 +533,30 @@ function Exhibits.railing(parent: Instance, a: Vector3, b: Vector3, y: number, c
 	local flatA, flatB = Vector3.new(a.X, y, a.Z), Vector3.new(b.X, y, b.Z)
 	local length = (flatB - flatA).Magnitude
 	local count = math.max(1, math.floor(length / 3))
+	local rot = CFrame.lookAt(Vector3.zero, flatB - flatA)
+	-- one invisible wall to lean on; the posts, rails and toe boards are sculpted
+	local mid = (flatA + flatB) / 2
+	box(
+		m,
+		"Guard",
+		Vector3.new(0.3, 3.2, length),
+		CFrame.new(mid + Vector3.new(0, 1.6, 0)) * rot,
+		colour,
+		HIDDEN
+	)
+	local paint = { Rail = colour, ToeBoard = colour }
 	for i = 0, count do
 		local p = flatA:Lerp(flatB, i / count)
-		post(m, "Post", 3.2, 0.3, CFrame.new(p), colour)
-	end
-	for _, h in { 1.6, 3.1 } do
-		local mid = (flatA + flatB) / 2 + Vector3.new(0, h, 0)
-		cyl(m, "Rail", length, 0.22, CFrame.lookAt(mid, flatB + Vector3.new(0, h, 0)) * ALONG_Z, colour)
+		MeshKit.place(m, Meshes.SafetyRailPost, CFrame.new(p) * rot, { colors = paint, shadows = false })
+		if i < count then
+			local q = flatA:Lerp(flatB, (i + 0.5) / count)
+			MeshKit.place(
+				m,
+				Meshes.SafetyRailBay,
+				CFrame.new(q) * rot,
+				{ colors = paint, stretch = Vector3.new(1, 1, length / count / 3) }
+			)
+		end
 	end
 	return m
 end
