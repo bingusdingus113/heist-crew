@@ -49,6 +49,6 @@ Rojo only manages these three folders. Anything you build in Workspace in Studio
 
 - Press **C** or **Left Ctrl** (gamepad **B**, touch: the round **Sneak** button) to toggle sneaking.
 - Sneaking is half speed, leans the character forward, quiets footsteps, darkens the screen edges and narrows the camera a little.
-- The test room (loading dock, van, gift shop) is built by `src/server/Systems/TestRoom.luau` when you press Play. It does not appear in Edit mode.
+- The test level (museum gift shop, loading dock, van, street) is built by `src/server/World/TestLevel.luau` from the props in `World/Props.luau` when you press Play. It does not appear in Edit mode.
 - In Studio only, a green readout in the top-left shows your speed, for tuning.
 - Tuning numbers are in `src/shared/Config.luau`.

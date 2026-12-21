@@ -59,7 +59,7 @@ local function edge(parent: Instance, anchor: Vector2, position: UDim2, size: UD
 		Position = position,
 		Size = size,
 		BackgroundColor3 = Color3.new(0, 0, 0),
-		BackgroundTransparency = 0, -- the gradient below fades it out toward the middle
+		BackgroundTransparency = 1, -- hidden until sneaking; the gradient fades it toward the middle
 		BorderSizePixel = 0,
 	}, {
 		make("UIGradient", {
@@ -97,16 +97,13 @@ function SneakHud.start(source: SneakSource)
 		IgnoreGuiInset = true,
 		DisplayOrder = -10,
 	}) :: ScreenGui
-	local vignette = make("CanvasGroup", {
-		Parent = vignetteGui,
-		Size = UDim2.fromScale(1, 1),
-		BackgroundTransparency = 1,
-		GroupTransparency = 1,
-	}) :: CanvasGroup
-	edge(vignette, Vector2.new(0, 0), UDim2.fromScale(0, 0), UDim2.fromScale(0.22, 1), 0) -- left
-	edge(vignette, Vector2.new(1, 0), UDim2.fromScale(1, 0), UDim2.fromScale(0.22, 1), 180) -- right
-	edge(vignette, Vector2.new(0, 0), UDim2.fromScale(0, 0), UDim2.fromScale(1, 0.25), 90) -- top
-	edge(vignette, Vector2.new(0, 1), UDim2.fromScale(0, 1), UDim2.fromScale(1, 0.25), 270) -- bottom
+	-- Each edge fades itself; no CanvasGroup, so it works on every device.
+	local vignetteEdges = {
+		edge(vignetteGui, Vector2.new(0, 0), UDim2.fromScale(0, 0), UDim2.fromScale(0.22, 1), 0), -- left
+		edge(vignetteGui, Vector2.new(1, 0), UDim2.fromScale(1, 0), UDim2.fromScale(0.22, 1), 180), -- right
+		edge(vignetteGui, Vector2.new(0, 0), UDim2.fromScale(0, 0), UDim2.fromScale(1, 0.25), 90), -- top
+		edge(vignetteGui, Vector2.new(0, 1), UDim2.fromScale(0, 1), UDim2.fromScale(1, 0.25), 270), -- bottom
+	}
 
 	-- HUD: kept inside the device's safe area (notches, rounded corners).
 	local hud = make("ScreenGui", {
@@ -258,9 +255,11 @@ function SneakHud.start(source: SneakSource)
 		TweenService:Create(pillLabel, info, { TextTransparency = if on then 0 else 0.25 }):Play()
 
 		-- Screen feel
-		TweenService:Create(vignette, SLOW, {
-			GroupTransparency = if on then 1 - Config.Sneak.VignetteStrength else 1,
-		}):Play()
+		for _, edgeFrame in vignetteEdges do
+			TweenService:Create(edgeFrame, SLOW, {
+				BackgroundTransparency = if on then 1 - Config.Sneak.VignetteStrength else 1,
+			}):Play()
+		end
 		local camera = Workspace.CurrentCamera
 		if camera then
 			TweenService:Create(camera, SLOW, {
