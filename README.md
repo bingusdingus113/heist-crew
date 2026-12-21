@@ -56,6 +56,7 @@ Press Play and the full first heist map is built around you at night. Nothing ca
 - **Laser corridor and Vault** (east): four laser gates, the round vault door (open), the **Grand Gouda** on its plinth under a skylight, deposit boxes and gold cheese.
 - **Cellar and Security Room** (under the hall, down the hatch ladder): barrels, old exhibits, the boiler, and the guard's camera monitors with the CAMERAS ON/OFF lever.
 - **Outside**: loading dock with the van (you start here), the front plaza with the columned entrance and cheese fountain, the side path, the back alley, the service yard, the street with nine shops, and a rooftop catwalk from the Stinky Room roof to the vault skylight.
+- **The town around it** (scenery you can't reach): rows of houses and flats on every side, the Gouda & Gouder cheese factory with its smoking chimney behind the back alley, a diner, mini mart, laundromat and locksmith on the street corners, roadworks closing the street at both ends (a burst fondue main, and a runaway giant cheese), the Roquefort cinema and the town hall clock tower at the far ends, and a skyline beyond. Invisible walls keep players on the grounds and the street.
 
 How it is built (all of it runs when you press Play; it does not appear in Edit mode):
 
@@ -66,6 +67,7 @@ How it is built (all of it runs when you press Play; it does not appear in Edit 
 | `World/Shell.luau` | Walls, floors, ceilings and roofs, with the materials per room |
 | `World/Rooms/*.luau` | One file per room with everything inside it |
 | `World/Exterior.luau` | Everything outside, including the street, the alley and the roof catwalk |
+| `World/Backdrop.luau` | The town around the map, and the invisible walls at its edges |
 | `World/Props.luau`, `World/ExhibitProps.luau` | Reusable models: van, shelves, crates, pedestals, cheeses, paintings, cameras |
 | `World/Build.luau`, `World/Arch.luau` | Helpers for parts and for walls with door and window holes |
 

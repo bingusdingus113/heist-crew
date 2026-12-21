@@ -305,8 +305,8 @@ local function climbWall(parent: Instance)
 	box(
 		m,
 		"Stonework",
-		Vector3.new(width, h, 0.3),
-		CFrame.new(cx, F + h / 2, NORTH + 0.15),
+		Vector3.new(width, h, 0.36),
+		CFrame.new(cx, F + h / 2, NORTH + 0.18),
 		Color3.fromRGB(122, 118, 100),
 		{
 			Material = Enum.Material.Cobblestone,
@@ -395,10 +395,10 @@ local function skylight(parent: Instance)
 		m,
 		"Curb",
 		Vector3.new(w + 2, curbTop - TOP - 0.15, 1),
-		CFrame.new(cx, (TOP + 0.15 + curbTop) / 2, sky.z1 + 0.5),
+		CFrame.new(cx, (TOP + 0.15 + curbTop) / 2, sky.z1 + 0.45),
 		curb
 	)
-	for _, x in { sky.x0 - 0.5, sky.x1 + 0.5 } do
+	for _, x in { sky.x0 - 0.45, sky.x1 + 0.45 } do
 		box(
 			m,
 			"Curb",
@@ -425,17 +425,17 @@ local function skylight(parent: Instance)
 		box(
 			m,
 			"GrateBar",
-			Vector3.new(0.12, 0.3, sky.z1 - gz0),
-			CFrame.new(x, roofTop - 0.15, (gz0 + sky.z1) / 2),
+			Vector3.new(0.12, 0.3, sky.z1 - gz0 - 0.1),
+			CFrame.new(x, roofTop - 0.18, (gz0 + sky.z1) / 2),
 			C.Charcoal,
 			DECOR
 		)
 	end
-	box(m, "GrateEdge", Vector3.new(w, 0.4, 0.3), CFrame.new(cx, roofTop - 0.2, gz0), C.Stripe, DECOR)
-	-- the glass lid, hinged on its west edge and propped open
-	local lid = CFrame.new(sky.x0, curbTop, cz)
-		* CFrame.Angles(0, 0, math.rad(72))
-		* CFrame.new(w / 2, 0.1, 0)
+	box(m, "GrateEdge", Vector3.new(w, 0.4, 0.3), CFrame.new(cx, roofTop - 0.16, gz0), C.Stripe, DECOR)
+	-- the glass lid, hinged along its south edge and flipped open past upright, so it rests open
+	-- and leaves the climber's side (north) clear
+	local hinge = CFrame.new(cx, curbTop, sky.z1 + 0.15)
+	local lid = hinge * CFrame.Angles(math.rad(104), 0, 0) * CFrame.new(0, 0.1, -d / 2)
 	box(m, "LidGlass", Vector3.new(w, 0.15, d), lid, Color3.fromRGB(170, 210, 235), {
 		Material = Enum.Material.Glass,
 		Transparency = 0.55,
@@ -444,17 +444,31 @@ local function skylight(parent: Instance)
 	for _, z in { -d / 2, 0, d / 2 } do
 		box(m, "LidFrame", Vector3.new(w, 0.3, 0.3), lid * CFrame.new(0, 0, z), C.White, DECOR)
 	end
-	for _, x in { -w / 2, w / 2 } do
+	for _, x in { -w / 2, 0, w / 2 } do
 		box(m, "LidFrame", Vector3.new(0.3, 0.3, d), lid * CFrame.new(x, 0, 0), C.White, DECOR)
 	end
-	box(
-		m,
-		"PropStick",
-		Vector3.new(0.25, 5.5, 0.25),
-		CFrame.new(sky.x0 + 1.6, curbTop + 2.5, cz) * CFrame.Angles(0, 0, math.rad(-20)),
-		C.WoodLight,
-		DECOR
-	)
+	for _, x in { -w / 2 + 1, w / 2 - 1 } do
+		post(
+			m,
+			"Hinge",
+			0.6,
+			0.35,
+			hinge * CFrame.new(x - 0.3, 0, 0) * CFrame.Angles(0, 0, math.rad(-90)),
+			C.Steel,
+			DECOR
+		)
+		-- stay arm that stops the lid from falling flat onto the roof
+		local from = Vector3.new(cx + x, curbTop, sky.z1 + 0.6)
+		local to = (lid * CFrame.new(x, 0, d / 4)).Position
+		box(
+			m,
+			"Stay",
+			Vector3.new(0.15, 0.15, (to - from).Magnitude),
+			CFrame.lookAt((from + to) / 2, to),
+			C.Steel,
+			DECOR
+		)
+	end
 	return m
 end
 
@@ -471,7 +485,7 @@ function Stinky.build(parent: Instance)
 	end
 	for _, x in { -16, -4 } do
 		seed += 1
-		rack(racks, CFrame.new(x, F, NORTH + 1.5), 10, seed)
+		rack(racks, CFrame.new(x, F, NORTH + 1.5) * FACE_SOUTH, 10, seed)
 	end
 	for _, z in { -42, -66 } do
 		seed += 1
@@ -480,9 +494,9 @@ function Stinky.build(parent: Instance)
 	-- two free-standing double racks framing the Ancient Brie
 	for _, x in { -12, 13 } do
 		seed += 1
-		rack(racks, CFrame.new(x - 1.3, F, -56) * FACE_WEST, 10, seed)
+		rack(racks, CFrame.new(x - 1.45, F, -56) * FACE_WEST, 10, seed)
 		seed += 1
-		rack(racks, CFrame.new(x + 1.3, F, -56) * FACE_EAST, 10, seed)
+		rack(racks, CFrame.new(x + 1.45, F, -56) * FACE_EAST, 10, seed)
 	end
 
 	ancientBrie(room, CFrame.new(0, F, -57) * FACE_SOUTH)

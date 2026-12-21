@@ -276,7 +276,7 @@ local function corridor(parent: Instance)
 	)
 
 	-- notice board, time clock, coat rack, extinguisher, bench, clock
-	local board = CFrame.new(x0, F + 6, -62) * FACE_EAST
+	local board = CFrame.new(x0, F + 6, -62.4) * FACE_EAST
 	box(
 		m,
 		"NoticeBoard",
@@ -426,7 +426,7 @@ local function breakRoom(parent: Instance)
 		DECOR
 	)
 	-- the fridge, with a note
-	local fridge = CFrame.new(48.4, F, north + 1.4) * FACE_SOUTH
+	local fridge = CFrame.new(47.8, F, north + 1.4) * FACE_SOUTH
 	box(m, "Fridge", Vector3.new(3, 7.2, 2.6), fridge * CFrame.new(0, 3.6, 0), C.White)
 	box(m, "FridgeLine", Vector3.new(3, 0.1, 0.05), fridge * CFrame.new(0, 5, -1.32), C.Steel, DECOR)
 	box(m, "FridgeHandle", Vector3.new(0.2, 1.6, 0.2), fridge * CFrame.new(1.1, 3.6, -1.4), C.Steel, DECOR)
@@ -445,7 +445,7 @@ local function breakRoom(parent: Instance)
 		{ color = C.Black, font = Enum.Font.PermanentMarker }
 	)
 	-- the vending machine, glowing
-	local vend = CFrame.new(east - 1.6, F, -60) * FACE_WEST
+	local vend = CFrame.new(east - 2.1, F, north + 1.5) * FACE_SOUTH
 	box(m, "Vending", Vector3.new(4, 8, 2.8), vend * CFrame.new(0, 4, 0), C.RedDark)
 	local front = box(
 		m,
@@ -522,14 +522,14 @@ local function breakRoom(parent: Instance)
 	post(m, "Mug", 0.6, 0.5, tableAt * CFrame.new(-2.2, 3.15, -1), C.Cheese, DECOR)
 	-- sofa against the west wall, TV on the corridor wall
 	local sofa = CFrame.new(WEST + 1.6, F, -52) * FACE_EAST
-	box(m, "SofaSeat", Vector3.new(7, 1.4, 2.6), sofa * CFrame.new(0, 1.4, 0), C.Purple)
+	box(m, "SofaSeat", Vector3.new(6.9, 1.4, 2.5), sofa * CFrame.new(0, 1.4, 0.05), C.Purple)
 	box(m, "SofaBack", Vector3.new(7, 2.4, 0.8), sofa * CFrame.new(0, 2.8, 1.1), C.Purple)
 	for _, x in { -3.6, 3.6 } do
 		box(
 			m,
 			"SofaArm",
-			Vector3.new(0.8, 2.4, 2.6),
-			sofa * CFrame.new(x, 1.9, 0),
+			Vector3.new(0.8, 2.45, 2.6),
+			sofa * CFrame.new(x, 1.875, 0),
 			Color3.fromRGB(116, 76, 170)
 		)
 	end
@@ -541,7 +541,7 @@ local function breakRoom(parent: Instance)
 		C.Cheese,
 		DECOR
 	)
-	local tv = CFrame.new(east, F + 7, -52) * FACE_WEST
+	local tv = CFrame.new(east, F + 7, -49.9) * FACE_WEST
 	box(m, "TV", Vector3.new(6, 3.6, 0.4), tv * CFrame.new(0, 0, -0.3), C.Black)
 	local screen = box(
 		m,

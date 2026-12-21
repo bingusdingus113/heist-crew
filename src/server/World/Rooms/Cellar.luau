@@ -50,8 +50,8 @@ local function pillar(parent: Instance, x: number, z: number)
 	box(
 		m,
 		"Cap",
-		Vector3.new(3, 0.6, 3),
-		CFrame.new(x, CEILING - 0.3, z),
+		Vector3.new(3, 0.62, 3),
+		CFrame.new(x, CEILING - 0.29, z),
 		Color3.fromRGB(120, 112, 100),
 		DECOR
 	)
@@ -453,7 +453,7 @@ function Cellar.build(parent: Instance)
 	local seed = 70
 	for _, x in { 46, 58, 70 } do
 		seed += 1
-		Props.agingRack(storage, CFrame.new(x, CY, NORTH + 1.5), 10, seed)
+		Props.agingRack(storage, CFrame.new(x, CY, NORTH + 1.5) * FACE_SOUTH, 10, seed)
 	end
 	seed += 1
 	Props.agingRack(storage, CFrame.new(WEST + 1.5, CY, -28) * FACE_EAST, 10, seed)

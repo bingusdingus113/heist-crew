@@ -77,7 +77,7 @@ function Props.van(parent: Instance, base: CFrame): Model
 		)
 		box(m, "Stripe", Vector3.new(0.06, 0.9, 15.4), at(base, x, 3.3, 0.2), C.Red, DECOR)
 		box(m, "Pinstripe", Vector3.new(0.06, 0.2, 15.4), at(base, x, 3.95, 0.2), C.Stripe, DECOR)
-		box(m, "Skirt", Vector3.new(0.1, 0.5, 15), at(base, side * 3.48, 1.75, 0.3), C.Charcoal, DECOR)
+		box(m, "Skirt", Vector3.new(0.1, 0.5, 15), at(base, side * 3.48, 1.73, 0.3), C.Charcoal, DECOR)
 		-- mirror on a little arm
 		box(m, "MirrorArm", Vector3.new(0.7, 0.15, 0.15), at(base, side * 3.85, 5.3, -4.7), C.Charcoal, DECOR)
 		box(m, "Mirror", Vector3.new(0.3, 1.1, 0.7), at(base, side * 4.25, 5.4, -4.7), C.Charcoal, DECOR)
@@ -166,7 +166,7 @@ function Props.shelf(parent: Instance, base: CFrame, title: string, seed: number
 	local m = Build.model(parent, "GiftShelf")
 	local rng = Random.new(seed)
 
-	local plinth = box(m, "Plinth", Vector3.new(12, 0.7, 3.4), at(base, 0, 0.35, 0), C.TealDark)
+	local plinth = box(m, "Plinth", Vector3.new(11.8, 0.7, 3.2), at(base, 0, 0.35, 0), C.TealDark)
 	for _, x in { -5.85, 5.85 } do
 		box(m, "Upright", Vector3.new(0.3, 6.2, 3.4), at(base, x, 3.1, 0), C.Teal)
 		box(m, "UprightCap", Vector3.new(0.5, 0.25, 3.6), at(base, x, 6.3, 0), C.TealDark)
@@ -871,7 +871,7 @@ function Props.agingRack(parent: Instance, base: CFrame, length: number, seed: n
 		box(
 			m,
 			"Shelf",
-			Vector3.new(length, 0.25, depth),
+			Vector3.new(length, 0.25, depth - 0.1),
 			base * CFrame.new(0, y, 0),
 			Color3.fromRGB(150, 110, 70),
 			{ Material = Enum.Material.WoodPlanks }
@@ -898,12 +898,19 @@ function Props.agingRack(parent: Instance, base: CFrame, length: number, seed: n
 			x += rng:NextNumber(2.0, 2.5)
 		end
 	end
-	box(m, "Top", Vector3.new(length, 0.25, depth), base * CFrame.new(0, height - 0.1, 0), RACK_WOOD, DECOR)
+	box(
+		m,
+		"Top",
+		Vector3.new(length + 0.1, 0.25, depth + 0.1),
+		base * CFrame.new(0, height - 0.1, 0),
+		RACK_WOOD,
+		DECOR
+	)
 	box(
 		m,
 		"Back",
-		Vector3.new(length, height - 0.6, 0.12),
-		base * CFrame.new(0, height / 2, depth / 2 - 0.05),
+		Vector3.new(length - 0.1, height - 0.6, 0.12),
+		base * CFrame.new(0, height / 2, depth / 2 + 0.06),
 		Color3.fromRGB(100, 72, 48),
 		{ Material = Enum.Material.WoodPlanks }
 	)

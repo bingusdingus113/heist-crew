@@ -5,11 +5,13 @@
 --   Shell.luau        walls, doorways, floors, ceilings and roofs of every room (layout in Layout.luau)
 --   Rooms/*.luau      what is inside each room
 --   Exterior.luau     dock, plaza, alley, street, rooftops
+--   Backdrop.luau     the town around it all, and the invisible walls at the edges of the map
 
 local Lighting = game:GetService("Lighting")
 local Workspace = game:GetService("Workspace")
 
 local World = script.Parent
+local Backdrop = require(World.Backdrop)
 local Build = require(World.Build)
 local Exterior = require(World.Exterior)
 local Shell = require(World.Shell)
@@ -110,6 +112,7 @@ function Museum.build()
 		builder.build(root)
 	end
 	Exterior.build(root)
+	Backdrop.build(root)
 	applyNightLighting()
 
 	local parts, lights = 0, 0

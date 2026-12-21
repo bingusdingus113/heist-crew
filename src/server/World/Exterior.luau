@@ -162,6 +162,33 @@ local function fence(parent: Instance, a: Vector3, b: Vector3, height: number)
 	return m
 end
 
+-- A low stone wall with iron railings between stone piers, along Z at `x`.
+local function railing(parent: Instance, x: number, z0: number, z1: number)
+	local m = Build.model(parent, "Railing")
+	local length = z1 - z0
+	local mid = (z0 + z1) / 2
+	box(m, "LowWall", Vector3.new(1.2, 1.6, length), CFrame.new(x, F + 0.8, mid), STONE)
+	box(m, "WallCap", Vector3.new(1.5, 0.3, length + 0.2), CFrame.new(x, F + 1.75, mid), STONE_DARK, DECOR)
+	local piers = math.max(1, math.floor(length / 9))
+	for i = 0, piers do
+		local z = z0 + length * i / piers
+		box(m, "Pier", Vector3.new(1.8, 5.2, 1.8), CFrame.new(x, F + 2.6, z), STONE)
+		box(m, "PierCap", Vector3.new(2.2, 0.4, 2.2), CFrame.new(x, F + 5.4, z), STONE_DARK, DECOR)
+		ball(m, "PierBall", 1, CFrame.new(x, F + 6.1, z), STONE_DARK, DECOR)
+	end
+	box(m, "TopRail", Vector3.new(0.25, 0.25, length), CFrame.new(x, F + 4.6, mid), C.Black, DECOR)
+	local bars = math.floor(length / 1.2)
+	for i = 1, bars - 1 do
+		local z = z0 + length * i / bars
+		local nearPier = math.abs((z - z0) / length * piers - math.floor((z - z0) / length * piers + 0.5))
+			* (length / piers)
+		if nearPier > 1.1 then
+			box(m, "Bar", Vector3.new(0.18, 2.9, 0.18), CFrame.new(x, F + 3.2, z), C.Black, DECOR)
+		end
+	end
+	return m
+end
+
 local function fountain(parent: Instance, centre: CFrame)
 	local m = Build.model(parent, "Fountain")
 	post(m, "Rim", 1.6, 13, centre, STONE, { Material = Enum.Material.Limestone })
@@ -464,29 +491,33 @@ local function dock(parent: Instance)
 	end
 	-- keep the escape door clear
 	local escape = Layout.Doors.HallEscape
-	box(
-		m,
-		"KeepClear",
-		Vector3.new(escape.width + 2, 0.05, 8),
-		CFrame.new(escape.x, F + 0.02, 15),
-		Color3.fromRGB(176, 52, 46),
-		DECOR
-	)
-	box(
-		m,
-		"KeepClearInner",
-		Vector3.new(escape.width + 1, 0.06, 7),
-		CFrame.new(escape.x, F + 0.025, 15),
-		C.Concrete,
-		DECOR
-	)
+	local red = Color3.fromRGB(176, 52, 46)
+	local markW, markD = escape.width + 2, 8
+	for _, side in { -1, 1 } do
+		box(
+			m,
+			"KeepClearLine",
+			Vector3.new(markW, 0.05, 0.5),
+			CFrame.new(escape.x, F + 0.025, 15 + side * (markD / 2 - 0.25)),
+			red,
+			DECOR
+		)
+		box(
+			m,
+			"KeepClearLine",
+			Vector3.new(0.5, 0.05, markD - 1),
+			CFrame.new(escape.x + side * (markW / 2 - 0.25), F + 0.025, 15),
+			red,
+			DECOR
+		)
+	end
 	local clear = box(
 		m,
 		"KeepClearText",
 		Vector3.new(escape.width, 0.07, 3),
 		CFrame.new(escape.x, F + 0.03, 16.5),
 		C.Concrete,
-		DECOR
+		{ decor = true, Transparency = 1 }
 	)
 	Build.text(
 		clear,
@@ -649,7 +680,7 @@ local function portico(parent: Instance)
 		m,
 		"Architrave",
 		Vector3.new(x1 - x0 + 0.4, 0.6, front - face + 0.4),
-		CFrame.new(cx, colTop + 0.3, (face + front) / 2),
+		CFrame.new(cx, colTop + 0.25, (face + front) / 2),
 		STONE_DARK,
 		DECOR
 	)
@@ -717,6 +748,8 @@ local function plaza(parent: Instance)
 	planter(m, CFrame.new(76, F, 13.5), 14, 1)
 	planter(m, CFrame.new(128, F, 13.5), 14, 2)
 	planter(m, CFrame.new(147, F, 26) * yaw(90), 18, 3)
+	-- the plaza's east edge: railings looking over at the diner
+	railing(m, 152.5, 10, Layout.Street.frontNorth - 0.2)
 	bin(m, CFrame.new(118, F, 43), C.Navy)
 	-- big banners on the facade either side of the portico
 	for _, x in { 76, 127 } do
@@ -927,7 +960,7 @@ local function backAreas(parent: Instance)
 
 	-- fences around the grounds
 	local fences = Build.model(m, "Fences")
-	fence(fences, Vector3.new(-44.5, 0, alley.z0), Vector3.new(-44.5, 0, 10), 7)
+	fence(fences, Vector3.new(-44.5, 0, alley.z0), Vector3.new(-44.5, 0, Layout.Street.frontNorth - 0.2), 7)
 	fence(fences, Vector3.new(-44.5, 0, alley.z0), Vector3.new(152.5, 0, alley.z0), 7)
 	fence(fences, Vector3.new(152.5, 0, alley.z0), Vector3.new(152.5, 0, 10), 7)
 	return m
@@ -986,28 +1019,31 @@ end
 
 local function street(parent: Instance)
 	local m = Build.model(parent, "Street")
-	box(m, "Sidewalk", Vector3.new(600, 1.5, 6), CFrame.new(50, F - 0.75, 49), C.ConcreteLight)
-	box(m, "Curb", Vector3.new(600, 1.5, 0.8), CFrame.new(50, F - 0.75, 52.2), C.Concrete)
+	-- the street runs on past the roadworks to a cross street at each end (Backdrop.luau)
+	local length = Layout.Street.x1 - Layout.Street.x0
+	local mid = (Layout.Street.x0 + Layout.Street.x1) / 2
+	box(m, "Sidewalk", Vector3.new(length, 1.5, 5.8), CFrame.new(mid, F - 0.75, 48.9), C.ConcreteLight)
+	box(m, "Curb", Vector3.new(length, 1.5, 0.8), CFrame.new(mid, F - 0.75, 52.2), C.Concrete)
 	box(
 		m,
 		"Road",
-		Vector3.new(600, 1, 24),
-		CFrame.new(50, ROAD - 0.5, 64.5),
+		Vector3.new(length, 1, 24),
+		CFrame.new(mid, ROAD - 0.5, 64.5),
 		C.Asphalt,
 		{ Material = Enum.Material.Asphalt }
 	)
-	for x = -240, 340, 12 do
+	for x = Layout.Street.x0 + 8, Layout.Street.x1 - 4, 12 do
 		box(m, "LaneDash", Vector3.new(5, 0.04, 0.5), CFrame.new(x, ROAD + 0.02, 64.5), C.White, DECOR)
 	end
 	for _, z in { 53.6, 75.4 } do
-		box(m, "EdgeLine", Vector3.new(600, 0.04, 0.35), CFrame.new(50, ROAD + 0.02, z), C.White, DECOR)
+		box(m, "EdgeLine", Vector3.new(length, 0.04, 0.35), CFrame.new(mid, ROAD + 0.02, z), C.White, DECOR)
 	end
 	-- a crossing in front of the museum
 	for i = 0, 7 do
 		box(m, "Zebra", Vector3.new(1.4, 0.04, 20), CFrame.new(95 + i * 2, ROAD + 0.02, 64.5), C.White, DECOR)
 	end
-	box(m, "FarCurb", Vector3.new(600, 1.5, 0.8), CFrame.new(50, F - 0.75, 76.8), C.Concrete)
-	box(m, "FarSidewalk", Vector3.new(600, 1.5, 8), CFrame.new(50, F - 0.75, 81.2), C.ConcreteLight)
+	box(m, "FarCurb", Vector3.new(length, 1.5, 0.8), CFrame.new(mid, F - 0.75, 76.8), C.Concrete)
+	box(m, "FarSidewalk", Vector3.new(length, 1.5, 8), CFrame.new(mid, F - 0.75, 81.2), C.ConcreteLight)
 	for _, x in { -40, 40, 160 } do
 		Props.lampPost(m, CFrame.new(x, F, 48))
 	end
@@ -1120,7 +1156,31 @@ local function street(parent: Instance)
 		},
 	}
 	for _, spec in shops do
-		shopFront(m, spec, 85.4)
+		shopFront(m, spec, Layout.Street.frontSouth)
+	end
+	-- locked gates across the narrow alleys between the shops
+	for i = 1, #shops - 1 do
+		local x0 = shops[i].x + shops[i].width / 2
+		local x1 = shops[i + 1].x - shops[i + 1].width / 2
+		if x1 - x0 > 0.5 then
+			local z = Layout.Street.frontSouth + 0.6
+			box(
+				m,
+				"AlleyGate",
+				Vector3.new(x1 - x0, 6.6, 0.3),
+				CFrame.new((x0 + x1) / 2, F + 3.3, z),
+				C.WoodDark,
+				{ Material = Enum.Material.WoodPlanks }
+			)
+			box(
+				m,
+				"GateTop",
+				Vector3.new(x1 - x0, 0.4, 0.5),
+				CFrame.new((x0 + x1) / 2, F + 6.8, z),
+				C.Charcoal,
+				DECOR
+			)
+		end
 	end
 	return m
 end
@@ -1252,16 +1312,16 @@ local function roofs(parent: Instance)
 		box(
 			walk,
 			"Stringer",
-			Vector3.new(0.8, i * rise, 0.2),
-			CFrame.new(x, deckTop + i * rise / 2, z0),
+			Vector3.new(0.7, i * rise - 0.05, 0.2),
+			CFrame.new(x, deckTop + (i * rise - 0.05) / 2, z0),
 			C.Charcoal,
 			DECOR
 		)
 		box(
 			walk,
 			"Stringer",
-			Vector3.new(0.8, i * rise, 0.2),
-			CFrame.new(x, deckTop + i * rise / 2, z1),
+			Vector3.new(0.7, i * rise - 0.05, 0.2),
+			CFrame.new(x, deckTop + (i * rise - 0.05) / 2, z1),
 			C.Charcoal,
 			DECOR
 		)
@@ -1299,12 +1359,10 @@ local function greenery(parent: Instance)
 			Vector2.new(-54, -70),
 			Vector2.new(-52, -30),
 			Vector2.new(-55, 8),
-			Vector2.new(-50, 36),
 			Vector2.new(160, -120),
 			Vector2.new(162, -80),
 			Vector2.new(160, -40),
 			Vector2.new(163, -4),
-			Vector2.new(160, 34),
 			Vector2.new(-20, -142),
 			Vector2.new(30, -146),
 			Vector2.new(80, -142),

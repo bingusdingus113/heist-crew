@@ -210,9 +210,10 @@ local function buildWalls(parent: Instance)
 		{ ext0 = 0, ext1 = 0 }
 	)
 	-- The vault
+	-- (corners run on by half a thickness, so each skin can stop just short of the outer faces)
 	Arch.wall(
 		walls,
-		v(94, -110),
+		v(94, -108),
 		v(94, -82),
 		EAST,
 		F,
@@ -221,13 +222,13 @@ local function buildWalls(parent: Instance)
 		Fin.Vault,
 		Fin.Concrete,
 		nil,
-		{ ext0 = 0, ext1 = 0 }
+		{ ext0 = T / 2, ext1 = 0 }
 	)
 	Arch.wall(walls, v(94, -82), v(94, -70), EAST, F, 18, T, Fin.Vault, staffLow, nil, { ext0 = 0, ext1 = 0 })
 	Arch.wall(
 		walls,
-		v(92, -108),
-		v(144, -108),
+		v(94, -108),
+		v(142, -108),
 		SOUTH,
 		F,
 		18,
@@ -235,11 +236,11 @@ local function buildWalls(parent: Instance)
 		Fin.Vault,
 		Fin.Concrete,
 		nil,
-		{ ext0 = 0, ext1 = 0 }
+		{ ext0 = T / 2, ext1 = T / 2 }
 	)
 	Arch.wall(
 		walls,
-		v(142, -110),
+		v(142, -108),
 		v(142, -66),
 		WEST,
 		F,
@@ -248,7 +249,7 @@ local function buildWalls(parent: Instance)
 		Fin.Vault,
 		Fin.Concrete,
 		nil,
-		{ ext0 = 0, ext1 = 0 }
+		{ ext0 = T / 2, ext1 = 0 }
 	)
 	Arch.wall(walls, v(92, -68), v(140, -68), NORTH, F, 18, T, Fin.Vault, Fin.Concrete, {
 		{ at = D.CorridorToVault.x - 92, width = D.CorridorToVault.width, height = D.CorridorToVault.height },
@@ -418,7 +419,7 @@ local function buildFloors(parent: Instance)
 			box(floors, "CellarBeam", Vector3.new(1.2, 1, 45), CFrame.new(x, -0.5, -18), C.WoodDark, DECOR)
 		end
 	end
-	for _, z in { hatch.z0 - 0.6, hatch.z1 + 0.6 } do
+	for _, z in { hatch.z0 - 0.55, hatch.z1 + 0.55 } do
 		box(
 			floors,
 			"HatchHeader",

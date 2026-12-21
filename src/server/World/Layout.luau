@@ -46,8 +46,8 @@ Layout.Doors = {
 	GiftToStinky = { x = -18, z = -30, width = 8, height = 10 },
 	HallToStaff = { x = 58, z = -46, width = 8, height = 10 },
 	StaffBack = { x = 60, z = -82, width = 6, height = 9 },
-	HallToCorridor = { x = 102, z = -46, width = 12, height = 11 },
-	CorridorToVault = { x = 102, z = -68, width = 10, height = 12 },
+	HallToCorridor = { x = 102, z = -46, width = 11.4, height = 11 },
+	CorridorToVault = { x = 102, z = -68, width = 10, height = 11.6 },
 	HallEscape = { x = 50, z = 10, width = 10, height = 11 },
 	HallMain = { x = 102, z = 10, width = 16, height = 15 },
 }
@@ -66,5 +66,18 @@ Layout.Dock = { x0 = -42, x1 = 64, z0 = 10, z1 = 46 }
 Layout.Plaza = { x0 = 64, x1 = 152, z0 = 10, z1 = 46 }
 Layout.SidePath = { x0 = -44, x1 = -30.5, z0 = -112, z1 = 10 }
 Layout.BackAlley = { x0 = -44, x1 = 152, z0 = -132, z1 = -82.5 }
+
+-- The street in front of the museum. Players can walk it between the two roadworks closures;
+-- past them it is scenery, running on to a cross street at each end (see Backdrop.luau).
+Layout.Street = {
+	x0 = -150, -- meets the west cross street
+	x1 = 252, -- meets the east cross street
+	closedWest = -100, -- roadworks
+	closedEast = 196,
+	frontNorth = 45.8, -- building fronts on the museum's side
+	frontSouth = 85.4, -- shop fronts across the road
+	roadZ0 = 52.6, -- the road between the kerbs
+	roadZ1 = 76.4,
+}
 
 return Layout

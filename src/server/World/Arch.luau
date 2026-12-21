@@ -95,8 +95,14 @@ function Arch.wall(
 	for side, finish in { [1] = frontFinish, [-1] = backFinish } do
 		local skinOffset = side * thickness / 4
 		local props = if finish.material then { Material = finish.material } else nil
-		for _, span in spans do
-			run("Wall", span[1], span[2], skinOffset, half, y0, top, finish.color, props)
+		-- Where a skin runs on into a corner, stop it just short of the far face so its end never
+		-- sits flush with the other wall's face (two different finishes in one plane flicker).
+		-- Inside skins stop a little earlier, so they end buried in the other wall's outside skin.
+		local inset = if finish.exterior then 0.03 else 0.06
+		for i, span in spans do
+			local s0 = if i == 1 and ext0 > 0 then span[1] + inset else span[1]
+			local s1 = if i == #spans and ext1 > 0 then span[2] - inset else span[2]
+			run("Wall", s0, s1, skinOffset, half, y0, top, finish.color, props)
 		end
 		for _, op in ops do
 			local o0, o1 = op.at - op.width / 2, op.at + op.width / 2
@@ -125,12 +131,14 @@ function Arch.wall(
 				pieces = { { lo, hi } }
 			else
 				local c = lo
+				-- with a door frame, stop inside the frame rather than flush with its edge
+				local cut = if finish.trim then 0.3 else 0
 				for _, op in ops do
 					local o0 = op.at - op.width / 2
 					local bottom = op.bottom or 0
 					if bottom < yb - y0 then -- this trim height is cut by the opening
-						table.insert(pieces, { c, o0 })
-						c = op.at + op.width / 2
+						table.insert(pieces, { c, o0 - cut })
+						c = op.at + op.width / 2 + cut
 					end
 				end
 				table.insert(pieces, { c, hi })
@@ -359,12 +367,13 @@ function Arch.cornice(
 	local length = (flatB - flatA).Magnitude + d - 0.2
 	local mid = (flatA + flatB) / 2
 	local rot = CFrame.lookAt(Vector3.zero, (flatB - flatA).Unit)
-	box(parent, "Cornice", Vector3.new(d, 0.9, length), CFrame.new(mid.X, y + 0.45, mid.Z) * rot, color)
+	-- lifted 0.05 so its top and bottom never sit flush with a roof or ceiling (that flickers)
+	box(parent, "Cornice", Vector3.new(d, 0.9, length), CFrame.new(mid.X, y + 0.5, mid.Z) * rot, color)
 	box(
 		parent,
 		"CorniceTrim",
 		Vector3.new(d + 0.2, 0.3, length + 0.2),
-		CFrame.new(mid.X, y - 0.15, mid.Z) * rot,
+		CFrame.new(mid.X, y - 0.1, mid.Z) * rot,
 		trimColor,
 		DECOR
 	)

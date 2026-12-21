@@ -274,7 +274,7 @@ local function vaultDoor(parent: Instance)
 			m,
 			"Frame",
 			Vector3.new(1.4, door.height, 0.8),
-			CFrame.new(door.x + side * (door.width / 2 + 0.7), F + door.height / 2, wallFace - 0.4),
+			CFrame.new(door.x + side * (door.width / 2 + 0.65), F + door.height / 2, wallFace - 0.4),
 			STEEL_DARK
 		)
 	end
@@ -282,7 +282,7 @@ local function vaultDoor(parent: Instance)
 		m,
 		"FrameTop",
 		Vector3.new(door.width + 2.8, 1.4, 0.8),
-		CFrame.new(door.x, F + door.height + 0.7, wallFace - 0.4),
+		CFrame.new(door.x, F + door.height + 0.65, wallFace - 0.4),
 		STEEL_DARK,
 		DECOR
 	)
@@ -571,7 +571,8 @@ local function skylight(parent: Instance)
 	local curbTop = roofTop + 1
 	local cx, cz = (sky.x0 + sky.x1) / 2, (sky.z0 + sky.z1) / 2
 	local w, d = sky.x1 - sky.x0, sky.z1 - sky.z0
-	for _, z in { sky.z0 - 0.5, sky.z1 + 0.5 } do
+	-- curbs reach 0.05 into the opening so the roof's cut edge stays hidden behind them
+	for _, z in { sky.z0 - 0.45, sky.z1 + 0.45 } do
 		box(
 			m,
 			"Curb",
@@ -580,11 +581,11 @@ local function skylight(parent: Instance)
 			STEEL_DARK
 		)
 	end
-	for _, x in { sky.x0 - 0.5, sky.x1 + 0.5 } do
+	for _, x in { sky.x0 - 0.45, sky.x1 + 0.45 } do
 		box(
 			m,
 			"Curb",
-			Vector3.new(1, curbTop - top - 0.15, d),
+			Vector3.new(1, curbTop - top - 0.15, d + 0.1),
 			CFrame.new(x, (top + 0.15 + curbTop) / 2, cz),
 			STEEL_DARK
 		)

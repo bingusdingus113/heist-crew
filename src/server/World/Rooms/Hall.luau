@@ -116,7 +116,14 @@ local function structure(parent: Instance)
 		local h = BEAM_BOTTOM - F
 		box(m, "Pilaster", Vector3.new(2.4, h, 0.5), base * CFrame.new(0, h / 2, -0.25), MARBLE)
 		box(m, "PilasterBase", Vector3.new(3, 1.2, 0.8), base * CFrame.new(0, 0.6, -0.4), MARBLE_DARK, DECOR)
-		box(m, "PilasterCap", Vector3.new(3, 1, 0.8), base * CFrame.new(0, h - 0.5, -0.4), MARBLE_DARK, DECOR)
+		box(
+			m,
+			"PilasterCap",
+			Vector3.new(3, 1, 0.8),
+			base * CFrame.new(0, h - 0.45, -0.4),
+			MARBLE_DARK,
+			DECOR
+		)
 	end
 	for _, x in { 44, 76, 92, 112, 128 } do
 		pilaster(CFrame.new(x, F, NORTH) * FACE_SOUTH)
@@ -267,12 +274,12 @@ local function window(parent: Instance, x: number)
 	end
 	-- inside: marble sill. Outside: stone sill and a keystone over the head.
 	box(m, "Sill", Vector3.new(w + 1.4, 0.35, 1), CFrame.new(x, bottom - 0.1, z - 0.9), MARBLE_DARK, DECOR)
-	box(m, "OutsideSill", Vector3.new(w + 2, 0.5, 1), CFrame.new(x, bottom - 0.25, z + 0.9), STONE, DECOR)
+	box(m, "OutsideSill", Vector3.new(w + 2, 0.5, 1), CFrame.new(x, bottom - 0.2, z + 0.9), STONE, DECOR)
 	box(
 		m,
 		"Keystone",
 		Vector3.new(1.2, 1.8, 0.7),
-		CFrame.new(x, bottom + h + 0.9, z + 0.75),
+		CFrame.new(x, bottom + h + 0.85, z + 0.75),
 		Color3.fromRGB(226, 214, 190),
 		DECOR
 	)
@@ -292,8 +299,8 @@ local function carpets(parent: Instance)
 			box(
 				m,
 				"RunnerBorder",
-				Vector3.new(0.35, 0.1, length),
-				cf * CFrame.new(side * (width / 2 - 0.45), 0, 0),
+				Vector3.new(0.35, 0.14, length),
+				cf * CFrame.new(side * (width / 2 - 0.45), 0.03, 0),
 				GOLD,
 				fabric
 			)
