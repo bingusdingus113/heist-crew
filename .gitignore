@@ -7,3 +7,7 @@
 *.rbxmx
 sourcemap.json
 .DS_Store
+
+# Python caches from tools/
+__pycache__/
+*.pyc

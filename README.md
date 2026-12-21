@@ -56,7 +56,7 @@ Press Play and the full first heist map is built around you at night. Nothing ca
 - **Laser corridor and Vault** (east): four laser gates, the round vault door (open), the **Grand Gouda** on its plinth under a skylight, deposit boxes and gold cheese.
 - **Cellar and Security Room** (under the hall, down the hatch ladder): barrels, old exhibits, the boiler, and the guard's camera monitors with the CAMERAS ON/OFF lever.
 - **Outside**: loading dock with the van (you start here), the front plaza with the columned entrance and cheese fountain, the side path, the back alley, the service yard, the street with nine shops, and a rooftop catwalk from the Stinky Room roof to the vault skylight.
-- **The guards**: Gary behind the gift shop counter eating his sandwich, and his cousins Barry (flashlight, mid-yawn) and Larry (admiring the Portrait of a Cheddar) in the Hall. They stand still for now; the guard AI will take their places.
+- **The guards**: Gary behind the gift shop counter with his sandwich, and his cousins Barry (flashlight, mid-yawn) and Larry (hands behind his back, admiring the Portrait of a Cheddar) in the Hall. They are sculpted, smooth models (see *Sculpted models* below), standing still for now; the guard AI will take their places.
 - **The town around it** (scenery you can't reach): rows of houses and flats on every side, the Gouda & Gouder cheese factory with its smoking chimney behind the back alley, a diner, mini mart, laundromat and locksmith on the street corners, roadworks closing the street at both ends (a burst fondue main, and a runaway giant cheese), the Roquefort cinema and the town hall clock tower at the far ends, and a skyline beyond. Invisible walls keep players on the grounds and the street.
 
 How it is built (all of it runs when you press Play; it does not appear in Edit mode):
@@ -69,9 +69,17 @@ How it is built (all of it runs when you press Play; it does not appear in Edit 
 | `World/Rooms/*.luau` | One file per room with everything inside it |
 | `World/Exterior.luau` | Everything outside, including the street, the alley and the roof catwalk |
 | `World/Backdrop.luau` | The town around the map, and the invisible walls at its edges |
-| `World/Cast.luau` | The three guards, posed at their posts (each tagged with a `GuardName` attribute for the guard AI) |
+| `World/Cast.luau` | Places the three guards at their posts (each tagged with a `GuardName` attribute for the guard AI) |
+| `World/MeshKit.luau`, `World/Meshes/*.luau` | Builds the sculpted models from the packed meshes in `Meshes/` (generated, don't edit) |
 | `World/Props.luau`, `World/ExhibitProps.luau` | Reusable models: van, shelves, crates, pedestals, cheeses, paintings, cameras |
 | `World/Build.luau`, `World/Arch.luau` | Helpers for parts and for walls with door and window holes |
+
+## Sculpted models
+
+The guards are not stacks of parts: they are smooth meshes sculpted in code in `tools/sculpt/` (Python) and packed into `src/server/World/Meshes/`. When a server starts, `MeshKit` unpacks each one with Roblox's EditableMesh, bakes it so every player sees it, and shows it as MeshParts. No uploads, no asset ids, no Toolbox models.
+
+- To change a guard, edit `tools/sculpt/guards.py`, then run `python tools/sculpt/build.py` (needs Python 3 and `pip install -r tools/sculpt/requirements.txt`). It rewrites the files in `Meshes/`.
+- **Before publishing**: published games block EditableMesh until you turn on **Game Settings > Security > Allow Mesh / Image APIs**. Without it the guards are invisible (Studio playtests work either way).
 
 ## Controls so far
 
