@@ -44,6 +44,10 @@ local Meshes = {
 	TreeC = require(script.Parent.Meshes.TreeC) :: MeshKit.ModelData,
 	Bush = require(script.Parent.Meshes.Bush) :: MeshKit.ModelData,
 	BushFlowers = require(script.Parent.Meshes.BushFlowers) :: MeshKit.ModelData,
+	-- the aging racks
+	AgingRackA = require(script.Parent.Meshes.AgingRackA) :: MeshKit.ModelData,
+	AgingRackB = require(script.Parent.Meshes.AgingRackB) :: MeshKit.ModelData,
+	AgingRackC = require(script.Parent.Meshes.AgingRackC) :: MeshKit.ModelData,
 }
 
 local C = Build.Palette
@@ -791,15 +795,6 @@ function Props.wallSign(
 	return m
 end
 
-local RACK_WHEELS = {
-	Color3.fromRGB(245, 236, 210), -- brie white
-	Color3.fromRGB(236, 200, 120), -- aged gold
-	Color3.fromRGB(220, 160, 70), -- washed orange rind
-	Color3.fromRGB(200, 196, 160), -- grey bloom
-	Color3.fromRGB(214, 222, 196), -- pale green
-}
-local RACK_MOULD =
-	{ Color3.fromRGB(110, 150, 90), Color3.fromRGB(70, 110, 140), Color3.fromRGB(240, 240, 230) }
 local RACK_TAGS = {
 	"BATCH #13\n(stinky)",
 	"AGING:\nDO NOT TOUCH",
@@ -808,84 +803,28 @@ local RACK_TAGS = {
 	"BAD BATCH\n(good smell)",
 	"YEAR 4 OF 40",
 }
-local RACK_WOOD = Color3.fromRGB(120, 86, 56)
+local RACKS = { Meshes.AgingRackA, Meshes.AgingRackB, Meshes.AgingRackC }
 
 ---------------------------------------------------------------------------
--- Aging rack: four shelves of cheese wheels in various states of mould. 10 tall, 2.6 deep;
--- the back board is on the +Z side (put that against a wall).
+-- Aging rack (sculpted, three variants): four slatted shelves of cheese wheels in various
+-- states of mould, 10 long, 10 tall, 2.6 deep; the back boards are on the +Z side (put that
+-- against a wall). `length` is kept for callers; the racks are all 10 long.
 ---------------------------------------------------------------------------
 function Props.agingRack(parent: Instance, base: CFrame, length: number, seed: number): Model
 	local m = Build.model(parent, "AgingRack")
 	local rng = Random.new(seed)
-	local depth, height = 2.6, 10
-	for _, x in { -length / 2 + 0.25, 0, length / 2 - 0.25 } do
-		for _, z in { -depth / 2 + 0.2, depth / 2 - 0.2 } do
-			box(m, "Upright", Vector3.new(0.4, height, 0.4), base * CFrame.new(x, height / 2, z), RACK_WOOD)
-		end
-	end
-	for _, y in { 0.6, 3.1, 5.6, 8.1 } do
-		box(
-			m,
-			"Shelf",
-			Vector3.new(length, 0.25, depth - 0.1),
-			base * CFrame.new(0, y, 0),
-			Color3.fromRGB(150, 110, 70),
-			{ Material = Enum.Material.WoodPlanks }
-		)
-		local x = -length / 2 + 1.3
-		while x < length / 2 - 1 do
-			if rng:NextNumber() < 0.85 then
-				local d = rng:NextNumber(1.5, 2.1)
-				local h = rng:NextNumber(0.6, 1.0)
-				local cf = base * CFrame.new(x, y + 0.125, rng:NextNumber(-0.3, 0.3))
-				post(m, "Wheel", h, d, cf, RACK_WHEELS[rng:NextInteger(1, #RACK_WHEELS)], DECOR)
-				for _ = 1, rng:NextInteger(0, 2) do
-					local a = rng:NextNumber(0, math.pi * 2)
-					ball(
-						m,
-						"Mould",
-						rng:NextNumber(0.25, 0.5),
-						cf * CFrame.new(math.cos(a) * d * 0.3, h, math.sin(a) * d * 0.3),
-						RACK_MOULD[rng:NextInteger(1, #RACK_MOULD)],
-						DECOR
-					)
-				end
-			end
-			x += rng:NextNumber(2.0, 2.5)
-		end
-	end
-	box(
+	local body = box(m, "Body", Vector3.new(length, 10, 2.6), at(base, 0, 5, 0), C.Wood, HIDDEN)
+	local data = RACKS[seed % #RACKS + 1]
+	MeshKit.place(m, data, base)
+	Exhibits.writeOn(
 		m,
-		"Top",
-		Vector3.new(length + 0.1, 0.25, depth + 0.1),
-		base * CFrame.new(0, height - 0.1, 0),
-		RACK_WOOD,
-		DECOR
-	)
-	box(
-		m,
-		"Back",
-		Vector3.new(length - 0.1, height - 0.6, 0.12),
-		base * CFrame.new(0, height / 2, depth / 2 + 0.06),
-		Color3.fromRGB(100, 72, 48),
-		{ Material = Enum.Material.WoodPlanks }
-	)
-	local tag = box(
-		m,
+		data,
 		"Tag",
-		Vector3.new(2.2, 0.9, 0.05),
-		base
-			* CFrame.new(rng:NextNumber(-2, 2), 9.1, -depth / 2 - 0.05)
-			* CFrame.Angles(0, 0, rng:NextNumber(-0.1, 0.1)),
-		C.Cream,
-		DECOR
-	)
-	Build.text(
-		tag,
-		Enum.NormalId.Front,
+		base,
 		RACK_TAGS[rng:NextInteger(1, #RACK_TAGS)],
-		{ color = C.Black, font = Enum.Font.PermanentMarker }
+		{ color = C.Cream, font = Enum.Font.PermanentMarker }
 	)
+	m.PrimaryPart = body
 	return m
 end
 
