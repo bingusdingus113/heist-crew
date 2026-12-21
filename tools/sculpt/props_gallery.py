@@ -350,6 +350,37 @@ def camera_head() -> Sculpt:
     return s
 
 
+# ------------------------------------------------------------------ gallery spotlights
+
+
+def spot_yoke() -> Sculpt:
+    """A gallery spotlight's ceiling mount: a round plate (its top at y = 0), a stem and a
+    U-shaped yoke whose arms hold the can's pivot at (0, -1, 0). Faces -Z."""
+    s = Sculpt()
+    s.lathe("Mount", CHARCOAL, fillet([(0, -0.12), (0.45, -0.12), (0.45, -0.02), (0.4, 0.0), (0, 0.0)], [0, 0.03, 0.02, 0.01, 0], 2), segments=16)
+    s.cyl("Mount", CHARCOAL, (0, -0.1, 0), (0, -0.42, 0), 0.08, r=0.0, tol=0.02)
+    s.box("Mount", CHARCOAL, (0, -0.47, 0), (0.86, 0.06, 0.14), 0.03, tol=0.02)
+    for x in (-0.82, 0.82):
+        s.box("Mount", CHARCOAL, (x, -0.74, 0), (0.05, 0.3, 0.14), 0.02, tol=0.02)
+    return s
+
+
+def spot_can() -> Sculpt:
+    """A gallery spotlight's can, pivoting at its origin and shining along -Z: a turned body
+    with cooling fins at the back, side pins for the yoke, a rim and a warm lens (anchor Lens)."""
+    s = Sculpt()
+    turn = rot_x(-90)  # lathe "up" becomes -Z, the way the light shines
+    body = [(0, -0.75), (0.34, -0.75), (0.42, -0.64), (0.47, -0.58), (0.47, -0.5), (0.43, -0.47), (0.43, -0.42), (0.47, -0.39), (0.47, -0.31), (0.43, -0.28), (0.47, -0.2), (0.52, 0.68), (0.47, 0.76), (0.42, 0.76), (0.42, 0.66), (0, 0.66)]
+    s.lathe("Can", BLACK, body, R=turn, segments=18, crease=50.0, reflectance=0.1)
+    s.lathe("Rim", CHROME, [(0.42, 0.7), (0.56, 0.7), (0.56, 0.8), (0.42, 0.8), (0.42, 0.7)], R=turn, segments=18, reflectance=0.3)
+    s.lathe("Lens", WARM_LIGHT, [(0, 0.66), (0.43, 0.66), (0.4, 0.72), (0, 0.74)], R=turn, segments=18)
+    s.style("Lens", material="Neon")
+    for x in (-1, 1):
+        s.cyl("Can", BLACK, (x * 0.5, 0, 0), (x * 0.78, 0, 0), 0.09, r=0.02, tol=0.02)
+    s.anchor("Lens", (0, 0, -0.76), size=(0.8, 0.8))
+    return s
+
+
 # ------------------------------------------------------------------ info desk and the cleaner's things
 
 
@@ -478,6 +509,8 @@ MODELS = {
     "Frame5x5": picture_frame(5, 5),
     "Frame8x4": picture_frame(8, 4),
     "Frame7x9": picture_frame(7, 9),
+    "SpotYoke": spot_yoke,
+    "SpotCan": spot_can,
     "CameraMount": camera_mount,
     "CameraHead": camera_head,
     "InfoDesk": info_desk,

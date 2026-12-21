@@ -28,8 +28,7 @@ local model: MeshKit.ModelData = {
 			data = packed("Brass", 1),
 		},
 	},
-	anchors = {
-	},
+	anchors = {},
 }
 
 return model

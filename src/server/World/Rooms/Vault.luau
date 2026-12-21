@@ -7,10 +7,36 @@ local World = script.Parent.Parent
 local Build = require(World.Build)
 local Exhibits = require(World.ExhibitProps)
 local Layout = require(World.Layout)
+local MeshKit = require(World.MeshKit)
 local Props = require(World.Props)
 
+-- the sculpted vault (tools/sculpt/props_vault.py)
+local Meshes = {
+	GrandGouda = require(World.Meshes.GrandGouda) :: MeshKit.ModelData,
+	GoudaPlinth = require(World.Meshes.GoudaPlinth) :: MeshKit.ModelData,
+	GoudaPlacard = require(World.Meshes.GoudaPlacard) :: MeshKit.ModelData,
+	LaserPost = require(World.Meshes.LaserPost) :: MeshKit.ModelData,
+	VaultDoor = require(World.Meshes.VaultDoor) :: MeshKit.ModelData,
+	GoldStack = require(World.Meshes.GoldStack) :: MeshKit.ModelData,
+	CashTable = require(World.Meshes.CashTable) :: MeshKit.ModelData,
+	AlarmBeacon = require(World.Meshes.AlarmBeacon) :: MeshKit.ModelData,
+}
+-- a column of seven deposit boxes; DEPOSIT_COLUMNS[k + 1] has box k pulled open (0: all shut)
+local DEPOSIT_COLUMNS: { MeshKit.ModelData } = {
+	require(World.Meshes.DepositColumn0) :: MeshKit.ModelData,
+	require(World.Meshes.DepositColumn1) :: MeshKit.ModelData,
+	require(World.Meshes.DepositColumn2) :: MeshKit.ModelData,
+	require(World.Meshes.DepositColumn3) :: MeshKit.ModelData,
+	require(World.Meshes.DepositColumn4) :: MeshKit.ModelData,
+	require(World.Meshes.DepositColumn5) :: MeshKit.ModelData,
+	require(World.Meshes.DepositColumn6) :: MeshKit.ModelData,
+	require(World.Meshes.DepositColumn7) :: MeshKit.ModelData,
+}
+-- an invisible stand-in that players bump into, under a sculpted model
+local HIDDEN = { Transparency = 1, CastShadow = false, CanQuery = false, CanTouch = false }
+
 local C = Build.Palette
-local box, wedge, cyl, ball, post = Build.box, Build.wedge, Build.cylinder, Build.ball, Build.post
+local box, cyl, ball, post = Build.box, Build.cylinder, Build.ball, Build.post
 local ALONG_Z = Build.ALONG_Z
 local DECOR = { decor = true }
 local F = Layout.FLOOR
@@ -29,7 +55,6 @@ local FACE_EAST, FACE_WEST, FACE_SOUTH = yaw(-90), yaw(90), yaw(180)
 local LASER = Color3.fromRGB(255, 40, 40)
 local STEEL_DARK = Color3.fromRGB(86, 92, 104)
 local STEEL = Color3.fromRGB(150, 156, 168)
-local CASH = Color3.fromRGB(96, 170, 96)
 
 ---------------------------------------------------------------------------
 -- Laser corridor
@@ -192,81 +217,14 @@ local function vaultDoor(parent: Instance)
 	local hinge = CFrame.new(door.x + radius, F + door.height / 2, door.z)
 	local cf = hinge * yaw(-100) * CFrame.new(-radius, 0, 0) -- door centre; local Z is its axis
 	local thick = 2.6
-	-- the disc and its stepped faces (front = +Z, the side that faced the corridor)
-	cyl(m, "Disc", thick, radius * 2, cf * ALONG_Z, STEEL, { Material = Enum.Material.Metal })
-	for i, d in { 11.4, 9.2, 6.6 } do
-		cyl(
-			m,
-			"Ring",
-			0.3,
-			d,
-			cf * CFrame.new(0, 0, thick / 2 + 0.1 + i * 0.05) * ALONG_Z,
-			if i % 2 == 1 then C.Chrome else STEEL,
-			DECOR
-		)
-	end
-	-- locking bolts around the rim
-	for i = 0, 11 do
-		local a = math.rad(i * 30 + 15)
-		cyl(
-			m,
-			"Bolt",
-			1.6,
-			0.7,
-			cf * CFrame.Angles(0, 0, a) * CFrame.new(radius + 0.5, 0, 0),
-			C.Chrome,
-			{ decor = true, Reflectance = 0.25 }
-		)
-	end
-	-- the wheel handle and the combination dial
-	local face = cf * CFrame.new(0, 0, thick / 2 + 0.5)
-	cyl(m, "Hub", 1, 1.6, face * ALONG_Z, C.Chrome, DECOR)
-	for i = 0, 2 do
-		box(
-			m,
-			"Spoke",
-			Vector3.new(0.35, 5.6, 0.35),
-			face * CFrame.new(0, 0, 0.5) * CFrame.Angles(0, 0, math.rad(i * 60)),
-			C.Chrome,
-			{ decor = true, Reflectance = 0.25 }
-		)
-	end
-	for i = 0, 5 do
-		ball(
-			m,
-			"Knob",
-			0.6,
-			face * CFrame.new(0, 0, 0.5) * CFrame.Angles(0, 0, math.rad(i * 60)) * CFrame.new(0, 2.8, 0),
-			C.Chrome,
-			DECOR
-		)
-	end
-	cyl(m, "Dial", 0.4, 1.5, face * CFrame.new(-3.6, 2.6, 0) * ALONG_Z, C.Black, DECOR)
-	box(m, "DialMark", Vector3.new(0.1, 0.5, 0.05), face * CFrame.new(-3.6, 3.1, 0.22), C.White, DECOR)
-	local plate = box(m, "Nameplate", Vector3.new(4, 0.9, 0.1), face * CFrame.new(0, -4.2, 0), GOLD, {
-		decor = true,
-		Reflectance = 0.2,
+	-- the door (its front, +Z, faced the corridor): stepped rings, locking bolts round the rim, the
+	-- wheel, the dial and the maker's plate; the back shows the bolt bars and gears
+	cyl(m, "Disc", thick, radius * 2, cf * ALONG_Z, STEEL, HIDDEN)
+	MeshKit.place(m, Meshes.VaultDoor, cf)
+	Exhibits.writeOn(m, Meshes.VaultDoor, "Nameplate", cf, "GOUDA-PROOF SAFE CO. 1903", {
+		color = C.Black,
+		font = Enum.Font.Merriweather,
 	})
-	Build.text(
-		plate,
-		Enum.NormalId.Back,
-		"GOUDA-PROOF SAFE CO. 1903",
-		{ color = C.Black, font = Enum.Font.Merriweather }
-	)
-	-- the inner face shows the bolt mechanism
-	local back = cf * CFrame.new(0, 0, -thick / 2 - 0.2)
-	box(m, "Mechanism", Vector3.new(8, 8, 0.4), back, STEEL_DARK, DECOR)
-	for _, y in { -2.4, 0, 2.4 } do
-		box(m, "BoltBar", Vector3.new(11, 0.5, 0.4), back * CFrame.new(0, y, -0.3), C.Chrome, DECOR)
-	end
-	for _, p in { Vector3.new(-2.2, 1.2, -0.5), Vector3.new(2.2, -1.2, -0.5), Vector3.new(0, 0, -0.6) } do
-		cyl(m, "Gear", 0.3, 2.2, back * CFrame.new(p) * ALONG_Z, C.Brass, DECOR)
-	end
-	-- the hinge: arms from the door edge into the wall
-	for _, y in { -3.5, 3.5 } do
-		box(m, "HingeArm", Vector3.new(2.2, 1, 1.2), hinge * CFrame.new(-0.6, y, -1.6), STEEL_DARK)
-		cyl(m, "HingePin", 2, 1, hinge * CFrame.new(0, y, -1.6) * Build.UPRIGHT, C.Chrome, DECOR)
-	end
 	-- heavy steel frame lining the doorway on the vault side
 	local wallFace = door.z - Layout.THICK / 2 -- -70
 	for _, side in { -1, 1 } do
@@ -312,192 +270,99 @@ end
 ---------------------------------------------------------------------------
 -- Inside the vault
 ---------------------------------------------------------------------------
--- A grid of safety deposit boxes on a wall. `base` is the wall surface at the grid's bottom
--- centre, facing out (-Z). A few drawers hang open.
-local function depositBoxes(parent: Instance, base: CFrame, cols: number, rows: number, seed: number)
+-- A wall of safety deposit boxes, seven high and `cols` wide. `base` is the wall surface at the
+-- wall's bottom centre, facing out (-Z). About one column in three has a drawer pulled out.
+local DEPOSIT_SWAPPED = { PanelsA = Color3.fromRGB(188, 154, 80), PanelsB = Color3.fromRGB(214, 182, 104) }
+local function depositBoxes(parent: Instance, base: CFrame, cols: number, seed: number)
 	local m = Build.model(parent, "DepositBoxes")
 	local rng = Random.new(seed)
-	local w, h = 2, 1.5
-	local width = cols * w
+	local h = 1.5
+	local width = cols * 2
 	box(
 		m,
 		"Backing",
-		Vector3.new(width + 0.6, rows * h + 0.6, 0.3),
-		base * CFrame.new(0, rows * h / 2, -0.15),
+		Vector3.new(width + 0.6, 7 * h + 0.6, 0.3),
+		base * CFrame.new(0, 7 * h / 2, -0.15),
 		STEEL_DARK
 	)
+	box(
+		m,
+		"Doors",
+		Vector3.new(width, 7 * h, 0.2),
+		base * CFrame.new(0, 0.3 + 7 * h / 2, -0.4),
+		STEEL,
+		HIDDEN
+	)
 	for c = 0, cols - 1 do
-		for r = 0, rows - 1 do
-			local cell = base * CFrame.new(-width / 2 + w / 2 + c * w, 0.3 + h / 2 + r * h, 0)
-			local open = rng:NextNumber() < 0.06
-			if open then
-				box(m, "Drawer", Vector3.new(w - 0.3, h - 0.3, 1.6), cell * CFrame.new(0, 0, -1.1), STEEL)
-				box(
-					m,
-					"Inside",
-					Vector3.new(w - 0.5, 0.1, 1.3),
-					cell * CFrame.new(0, -0.45, -1.1),
-					C.Black,
-					DECOR
-				)
-				if rng:NextNumber() < 0.5 then
-					box(m, "Cash", Vector3.new(1, 0.4, 0.6), cell * CFrame.new(0, -0.2, -1.2), CASH, DECOR)
-				else
-					wedge(
-						m,
-						"CheeseWedge",
-						Vector3.new(0.8, 0.6, 0.9),
-						cell * CFrame.new(0, -0.1, -1.2),
-						C.Cheese,
-						DECOR
-					)
-				end
-			else
-				box(
-					m,
-					"BoxDoor",
-					Vector3.new(w - 0.15, h - 0.15, 0.2),
-					cell * CFrame.new(0, 0, -0.4),
-					if (c + r) % 2 == 0 then Color3.fromRGB(200, 170, 96) else Color3.fromRGB(184, 154, 84),
-					{ decor = true, Reflectance = 0.15 }
-				)
-				ball(m, "Keyhole", 0.22, cell * CFrame.new(0.55, 0, -0.52), C.Black, DECOR)
-			end
-		end
+		local open = if rng:NextNumber() < 0.3 then rng:NextInteger(1, 7) else 0
+		MeshKit.place(m, DEPOSIT_COLUMNS[open + 1], base * CFrame.new(-width / 2 + 1 + c * 2, 0, 0), {
+			-- neighbouring columns swap their panel shades, for a checkerboard
+			colors = if c % 2 == 1 then DEPOSIT_SWAPPED else nil,
+			shadows = false,
+		})
 	end
 	return m
 end
 
+-- Gold-wrapped cheddar, stacked in a pyramid on a pallet, with a tag.
 local function goldStack(parent: Instance, base: CFrame)
 	local m = Build.model(parent, "GoldCheeseStack")
 	Props.pallet(m, base)
-	local bar = Vector3.new(1.8, 0.7, 0.9)
 	for layer = 0, 3 do
-		local count = 4 - layer
-		for i = 0, count - 1 do
-			for j = 0, 1 do
-				local x = (i - (count - 1) / 2) * 1.9
-				local z = (j - 0.5) * (if layer % 2 == 0 then 1.0 else 0.9)
-				box(
-					m,
-					"GoldCheese",
-					bar,
-					base * CFrame.new(x, 0.95 + layer * 0.72, z),
-					GOLD,
-					{ Reflectance = 0.3, Material = Enum.Material.Foil }
-				)
-			end
-		end
+		local width = (4 - layer) * 1.9
+		box(
+			m,
+			"Bars",
+			Vector3.new(width, 0.7, 1.9),
+			base * CFrame.new(0, 0.95 + layer * 0.7, 0),
+			GOLD,
+			HIDDEN
+		)
 	end
-	local tag = box(m, "Tag", Vector3.new(1.8, 0.6, 0.05), base * CFrame.new(0, 0.3, -2.3), C.White, DECOR)
-	Build.text(
-		tag,
-		Enum.NormalId.Front,
-		"GOLD-WRAPPED CHEDDAR",
-		{ color = C.Black, font = Enum.Font.GothamBold }
-	)
+	MeshKit.place(m, Meshes.GoldStack, base)
+	Exhibits.writeOn(m, Meshes.GoldStack, "Tag", base, "GOLD-WRAPPED CHEDDAR", {
+		color = C.Black,
+		font = Enum.Font.GothamBold,
+	})
 	return m
 end
 
+-- The counting table: bundles of Cash, a counting machine and a card at the back.
 local function cashTable(parent: Instance, base: CFrame)
 	local m = Build.model(parent, "CashTable")
-	box(m, "Top", Vector3.new(7, 0.4, 3.4), base * CFrame.new(0, 3.2, 0), STEEL)
-	for _, x in { -3.1, 3.1 } do
+	local data = Meshes.CashTable
+	box(m, "Top", Vector3.new(7, 0.3, 3.4), base * CFrame.new(0, 3.25, 0), STEEL, HIDDEN)
+	for _, x in { -3.2, 3.2 } do
 		for _, z in { -1.4, 1.4 } do
-			box(m, "Leg", Vector3.new(0.35, 3, 0.35), base * CFrame.new(x, 1.5, z), STEEL_DARK)
+			box(m, "Leg", Vector3.new(0.3, 3.1, 0.3), base * CFrame.new(x, 1.55, z), STEEL_DARK, HIDDEN)
 		end
 	end
-	local rng = Random.new(5)
-	for i = 0, 9 do
-		local x = -2.6 + (i % 5) * 1.3
-		local z = if i < 5 then -0.6 else 0.7
-		for layer = 0, rng:NextInteger(0, 2) do
-			local bundle = base * CFrame.new(x, 3.55 + layer * 0.32, z) * yaw(rng:NextNumber(-8, 8))
-			box(m, "Cash", Vector3.new(1.1, 0.3, 0.55), bundle, CASH, DECOR)
-			box(m, "Band", Vector3.new(0.25, 0.32, 0.57), bundle, C.Cream, DECOR)
-		end
-	end
-	local sign = box(
-		m,
-		"Sign",
-		Vector3.new(2.6, 1, 0.08),
-		base * CFrame.new(0, 4.4, 1.2) * CFrame.Angles(math.rad(-15), 0, 0),
-		C.Cream,
-		DECOR
-	)
-	Build.text(
-		sign,
-		Enum.NormalId.Front,
-		"GIFT SHOP TAKINGS\n(do not count)",
-		{ color = C.Black, font = Enum.Font.PermanentMarker }
-	)
+	MeshKit.place(m, data, base)
+	Exhibits.writeOn(m, data, "Sign", base, "GIFT SHOP TAKINGS\n(do not count)", {
+		color = C.Black,
+		font = Enum.Font.PermanentMarker,
+	})
 	return m
 end
 
--- The Grand Gouda: a giant wheel standing on its edge, on a velvet cushion, on a round platform
--- with a pressure plate, behind a ring of laser posts.
+-- The Grand Gouda: a giant waxed wheel standing on its edge on a tufted velvet cushion, wearing
+-- a little crown, on a marble plinth whose top is a pressure plate, behind a ring of laser posts.
 local function grandGouda(parent: Instance, centre: Vector3)
 	local m = Build.model(parent, "GrandGouda")
 	local base = CFrame.new(centre.X, F, centre.Z)
-	post(m, "PlatformRing", 1.1, 11.4, base, GOLD, { Reflectance = 0.25 })
-	post(m, "Platform", 1.2, 10.6, base, Color3.fromRGB(60, 64, 76), { Material = Enum.Material.Marble })
-	local plateTop = base * CFrame.new(0, 1.2, 0)
-	box(m, "PressurePlate", Vector3.new(6, 0.15, 4.4), plateTop * CFrame.new(0, 0.07, 0), C.Charcoal)
-	for i = -3, 3 do
-		box(
-			m,
-			"PlateStripe",
-			Vector3.new(0.5, 0.17, 5.4),
-			plateTop * CFrame.new(i * 0.85, 0.07, 0) * CFrame.Angles(0, math.rad(40), 0),
-			C.Stripe,
-			DECOR
-		)
-	end
-	box(m, "Cushion", Vector3.new(5.4, 0.8, 3.8), plateTop * CFrame.new(0, 0.55, 0), VELVET, {
-		Material = Enum.Material.Fabric,
+	post(m, "Platform", 1.2, 11.6, base, Color3.fromRGB(60, 64, 76), HIDDEN)
+	MeshKit.place(m, Meshes.GoudaPlinth, base)
+	box(m, "PressurePlate", Vector3.new(6, 0.15, 4.4), base * CFrame.new(0, 1.275, 0), C.Charcoal, HIDDEN)
+	local plateTop = base * CFrame.new(0, 1.35, 0)
+	box(m, "Cushion", Vector3.new(5.4, 0.8, 3.8), plateTop * CFrame.new(0, 0.4, 0), VELVET, HIDDEN)
+	-- the wheel faces the vault door (south)
+	local gouda = plateTop * FACE_SOUTH
+	cyl(m, "Gouda", 3.6, 9.2, gouda * CFrame.new(0, 5.35, 0) * ALONG_Z, Color3.fromRGB(236, 164, 36), HIDDEN)
+	MeshKit.place(m, Meshes.GrandGouda, gouda)
+	Exhibits.writeOn(m, Meshes.GrandGouda, "Label", gouda, "GRAND\nGOUDA", {
+		color = Color3.fromRGB(150, 70, 20),
+		font = Enum.Font.Merriweather,
 	})
-	for _, x in { -2.7, 2.7 } do
-		for _, z in { -1.9, 1.9 } do
-			ball(m, "Tassel", 0.45, plateTop * CFrame.new(x, 0.6, z), GOLD, DECOR)
-		end
-	end
-	-- the wheel itself, standing on its edge and facing the vault door
-	local radius = 4.6
-	local wheel = plateTop * CFrame.new(0, 0.95 + radius, 0)
-	cyl(m, "Gouda", 3.4, radius * 2, wheel * ALONG_Z, Color3.fromRGB(255, 196, 50), { Reflectance = 0.05 })
-	cyl(m, "Wax", 3.5, radius * 2 + 0.15, wheel * ALONG_Z, Color3.fromRGB(214, 140, 30), DECOR)
-	cyl(m, "Face", 3.42, radius * 2 - 0.6, wheel * ALONG_Z, Color3.fromRGB(255, 210, 80), DECOR)
-	local label = box(m, "Label", Vector3.new(4, 4, 0.05), wheel * CFrame.new(0, 0, 1.75), C.Cream, {
-		decor = true,
-		Transparency = 1,
-	})
-	Build.text(
-		label,
-		Enum.NormalId.Back,
-		"GRAND\nGOUDA",
-		{ color = Color3.fromRGB(150, 70, 20), font = Enum.Font.Merriweather }
-	)
-	-- a tiny gold crown, slightly tilted
-	local crown = wheel * CFrame.new(0.6, radius + 0.1, 0) * CFrame.Angles(0, 0, math.rad(-12))
-	post(m, "Crown", 0.6, 1.6, crown, GOLD, { decor = true, Reflectance = 0.3 })
-	for i = 0, 4 do
-		box(
-			m,
-			"CrownPoint",
-			Vector3.new(0.25, 0.6, 0.25),
-			crown * CFrame.Angles(0, math.rad(i * 72), 0) * CFrame.new(0, 0.85, -0.65),
-			GOLD,
-			DECOR
-		)
-	end
-	ball(
-		m,
-		"Jewel",
-		0.35,
-		crown * CFrame.new(0, 0.3, 0.8),
-		C.Red,
-		{ decor = true, Material = Enum.Material.Neon }
-	)
 	-- sparkles
 	local sparkle = Instance.new("ParticleEmitter")
 	sparkle.Name = "Sparkles"
@@ -514,15 +379,8 @@ local function grandGouda(parent: Instance, centre: Vector3)
 	for i = 0, 5 do
 		local a = math.rad(i * 60 + 30)
 		local p = base * CFrame.new(math.cos(a) * 7.4, 0, math.sin(a) * 7.4)
-		post(m, "LaserPost", 3.4, 0.5, p, C.Charcoal)
-		ball(
-			m,
-			"LaserTop",
-			0.5,
-			p * CFrame.new(0, 3.5, 0),
-			LASER,
-			{ decor = true, Material = Enum.Material.Neon }
-		)
+		post(m, "LaserPost", 3.6, 0.6, p, C.Charcoal, HIDDEN)
+		MeshKit.place(m, Meshes.LaserPost, p)
 		local a2 = math.rad((i + 1) * 60 + 30)
 		local q = base * CFrame.new(math.cos(a2) * 7.4, 0, math.sin(a2) * 7.4)
 		for _, y in { 1.2, 2.6 } do
@@ -544,20 +402,18 @@ local function grandGouda(parent: Instance, centre: Vector3)
 	end
 	-- placard in front
 	local stand = base * CFrame.new(0, 0, 8.6) * FACE_SOUTH
-	post(m, "PlacardPost", 3, 0.3, stand, GOLD)
-	local card = box(
+	post(m, "PlacardPost", 2.8, 0.4, stand, GOLD, HIDDEN)
+	MeshKit.place(m, Meshes.GoudaPlacard, stand)
+	Exhibits.writeOn(
 		m,
-		"Placard",
-		Vector3.new(3.4, 1.8, 0.1),
-		stand * CFrame.new(0, 3.3, 0) * CFrame.Angles(math.rad(-20), 0, 0),
-		C.Navy,
-		DECOR
-	)
-	Build.text(
-		card,
-		Enum.NormalId.Front,
+		Meshes.GoudaPlacard,
+		"Card",
+		stand,
 		"THE GRAND GOUDA\nPriceless. Please do not sit on it.",
-		{ color = C.Cheese, font = Enum.Font.Merriweather }
+		{
+			color = C.Cheese,
+			font = Enum.Font.Merriweather,
+		}
 	)
 	return m
 end
@@ -657,9 +513,9 @@ local function vaultRoom(parent: Instance)
 	grandGouda(m, goudaAt)
 
 	-- deposit boxes on three walls
-	depositBoxes(m, CFrame.new(118, F, north) * FACE_SOUTH, 18, 7, 1)
-	depositBoxes(m, CFrame.new(east, F, -89) * FACE_WEST, 12, 7, 2)
-	depositBoxes(m, CFrame.new(west, F, -95) * FACE_EAST, 8, 7, 3)
+	depositBoxes(m, CFrame.new(118, F, north) * FACE_SOUTH, 18, 1)
+	depositBoxes(m, CFrame.new(east, F, -89) * FACE_WEST, 12, 2)
+	depositBoxes(m, CFrame.new(west, F, -95) * FACE_EAST, 8, 3)
 
 	-- treasure
 	goldStack(m, CFrame.new(134, F, -76) * yaw(-20))
@@ -724,13 +580,8 @@ local function vaultRoom(parent: Instance)
 		light.Brightness = 0.6
 		light.Parent = can
 	end
-	-- red alarm beacons by the door (silent for now)
+	-- red alarm beacons by the door (silent for now), on little wall brackets
 	for _, x in { 96.9, 107.2 } do
-		ball(m, "AlarmBeacon", 0.9, CFrame.new(x, F + 16.6, south - 0.6), Color3.fromRGB(200, 60, 40), {
-			decor = true,
-			Material = Enum.Material.Glass,
-			Transparency = 0.2,
-		})
 		box(
 			m,
 			"BeaconBase",
@@ -739,6 +590,7 @@ local function vaultRoom(parent: Instance)
 			C.Charcoal,
 			DECOR
 		)
+		MeshKit.place(m, Meshes.AlarmBeacon, CFrame.new(x, F + 16.3, south - 0.6))
 	end
 	-- floor inlay: a gold ring around the platform
 	post(m, "FloorRing", 0.03, 17, CFrame.new(goudaAt), GOLD, { decor = true, Reflectance = 0.2 })

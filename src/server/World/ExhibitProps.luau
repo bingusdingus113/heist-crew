@@ -31,6 +31,8 @@ local Meshes = {
 	Palm = require(script.Parent.Meshes.Palm) :: MeshKit.ModelData,
 	CameraMount = require(script.Parent.Meshes.CameraMount) :: MeshKit.ModelData,
 	CameraHead = require(script.Parent.Meshes.CameraHead) :: MeshKit.ModelData,
+	SpotYoke = require(script.Parent.Meshes.SpotYoke) :: MeshKit.ModelData,
+	SpotCan = require(script.Parent.Meshes.SpotCan) :: MeshKit.ModelData,
 	-- tools/sculpt/props_merch.py (small enough to go in a display case)
 	MiniWheel = require(script.Parent.Meshes.MiniWheel) :: MeshKit.ModelData,
 	CheeseWedge = require(script.Parent.Meshes.CheeseWedge) :: MeshKit.ModelData,
@@ -189,21 +191,22 @@ end
 -- Overhead spotlight that makes a pool of light on an exhibit. `top` is where it hangs from.
 function Exhibits.spot(parent: Instance, target: Vector3, top: Vector3, color: Color3?, brightness: number?)
 	local m = Build.model(parent, "Spotlight")
-	box(m, "Mount", Vector3.new(1, 0.3, 1), CFrame.new(top), C.Charcoal, DECOR)
-	local cf = CFrame.lookAt(top - Vector3.new(0, 1, 0), target)
-	local can = cyl(
+	-- the yoke hangs from the ceiling turned toward the target; the can tips down inside it
+	local flat = Vector3.new(target.X - top.X, 0, target.Z - top.Z)
+	local yoke = if flat.Magnitude > 0.01 then CFrame.lookAt(top, top + flat) else CFrame.new(top)
+	MeshKit.place(m, Meshes.SpotYoke, yoke)
+	local pivot = top - Vector3.new(0, 1, 0)
+	local up = if math.abs((target - pivot).Unit.Y) > 0.99 then yoke.LookVector else Vector3.yAxis
+	local can = CFrame.lookAt(pivot, target, up)
+	MeshKit.place(m, Meshes.SpotCan, can)
+	local lens = box(
 		m,
-		"Can",
-		1.6,
-		1.2,
-		cf * CFrame.new(0, 0, -0.3) * CFrame.Angles(0, math.rad(90), 0),
-		C.Charcoal,
-		DECOR
+		"Lens",
+		Vector3.new(0.8, 0.8, 0.05),
+		MeshKit.at(Meshes.SpotCan, "Lens", can),
+		C.WarmLight,
+		{ decor = true, Transparency = 1, CastShadow = false }
 	)
-	local lens = box(m, "Lens", Vector3.new(0.9, 0.9, 0.1), cf * CFrame.new(0, 0, -1.1), C.WarmLight, {
-		decor = true,
-		Material = Enum.Material.Neon,
-	})
 	local light = Instance.new("SpotLight")
 	light.Face = Enum.NormalId.Front
 	light.Color = color or C.WarmLight
@@ -212,7 +215,6 @@ function Exhibits.spot(parent: Instance, target: Vector3, top: Vector3, color: C
 	light.Brightness = brightness or 4
 	light.Shadows = true
 	light.Parent = lens
-	local _ = can
 	return m
 end
 
