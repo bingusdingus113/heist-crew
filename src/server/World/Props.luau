@@ -30,6 +30,11 @@ local Meshes = {
 	SnowGlobe = require(script.Parent.Meshes.SnowGlobe) :: MeshKit.ModelData,
 	PlushMouse = require(script.Parent.Meshes.PlushMouse) :: MeshKit.ModelData,
 	ShirtStack = require(script.Parent.Meshes.ShirtStack) :: MeshKit.ModelData,
+	-- odds and ends
+	ClawMachine = require(script.Parent.Meshes.ClawMachine) :: MeshKit.ModelData,
+	Crate = require(script.Parent.Meshes.Crate) :: MeshKit.ModelData,
+	Pallet = require(script.Parent.Meshes.Pallet) :: MeshKit.ModelData,
+	PottedPlant = require(script.Parent.Meshes.PottedPlant) :: MeshKit.ModelData,
 }
 
 local C = Build.Palette
@@ -527,103 +532,50 @@ end
 ---------------------------------------------------------------------------
 function Props.clawMachine(parent: Instance, base: CFrame): Model
 	local m = Build.model(parent, "ClawMachine")
-	local cabinet = box(m, "Cabinet", Vector3.new(4, 3.4, 4), at(base, 0, 1.7, 0), C.Red)
-	box(m, "CabinetTrim", Vector3.new(4.1, 0.25, 4.1), at(base, 0, 3.3, 0), C.Cheese)
-	box(m, "Chute", Vector3.new(1.3, 1.1, 0.1), at(base, 1.1, 1.0, -2.02), C.Black, DECOR)
-	box(m, "Panel", Vector3.new(3.2, 0.9, 0.6), at(base, 0, 3.0, -2.2), C.RedDark)
-	post(m, "Joystick", 0.7, 0.15, at(base, -0.8, 3.45, -2.2), C.Charcoal, DECOR)
-	ball(m, "JoystickBall", 0.45, at(base, -0.8, 4.2, -2.2), C.Cheese, DECOR)
-	post(
-		m,
-		"Button",
-		0.2,
-		0.5,
-		at(base, 0.7, 3.45, -2.2),
-		C.Sky,
-		{ decor = true, Material = Enum.Material.Neon }
-	)
+	local data = Meshes.ClawMachine
+	-- what players bump into: the machine and its control panel
+	local cabinet = box(m, "Cabinet", Vector3.new(4.2, 8.9, 4.2), at(base, 0, 4.45, 0), C.Red, HIDDEN)
+	box(m, "Panel", Vector3.new(3.5, 0.9, 0.8), at(base, 0, 2.85, -2.35), C.RedDark, HIDDEN)
+	MeshKit.place(m, data, base)
 
-	-- glass box with corner posts
-	for _, corner in
+	-- the best prizes, sitting on the heap of capsules
+	MeshKit.place(
+		m,
+		Meshes.PlushMouse,
+		at(base, -0.8, 4.05, 0.45) * CFrame.Angles(0, math.rad(200), math.rad(8)),
+		{ scale = 0.9 }
+	)
+	MeshKit.place(
+		m,
+		Meshes.PlushMouse,
+		at(base, 0.45, 3.95, 0.85) * CFrame.Angles(math.rad(-12), math.rad(150), 0),
+		{ scale = 0.8, colors = { Fur = Color3.fromRGB(170, 128, 96) } }
+	)
+	MeshKit.place(
+		m,
+		Meshes.CheeseWedge,
+		at(base, -0.6, 4.15, -0.55) * CFrame.Angles(0, math.rad(35), math.rad(-14)),
 		{
-			Vector3.new(-1.85, 0, -1.85),
-			Vector3.new(1.85, 0, -1.85),
-			Vector3.new(1.85, 0, 1.85),
-			Vector3.new(-1.85, 0, 1.85),
+			scale = 1.2,
 		}
-	do
-		box(m, "GlassPost", Vector3.new(0.3, 4.2, 0.3), at(base, corner.X, 5.5, corner.Z), C.Cheese)
-	end
-	local glassProps = { Material = Enum.Material.Glass, Transparency = 0.55, Reflectance = 0.1 }
-	box(m, "GlassFront", Vector3.new(3.5, 4.2, 0.1), at(base, 0, 5.5, -1.85), C.Glass, glassProps)
-	box(m, "GlassBack", Vector3.new(3.5, 4.2, 0.1), at(base, 0, 5.5, 1.85), C.Glass, glassProps)
-	box(m, "GlassLeft", Vector3.new(0.1, 4.2, 3.5), at(base, -1.85, 5.5, 0), C.Glass, glassProps)
-	box(m, "GlassRight", Vector3.new(0.1, 4.2, 3.5), at(base, 1.85, 5.5, 0), C.Glass, glassProps)
+	)
 
-	-- prize balls piled inside
-	local rng = Random.new(7)
-	local colours = { C.Pink, C.Sky, C.Cheese, C.Purple, C.Leaf, C.Orange }
-	for i = 1, 16 do
-		local x = rng:NextNumber(-1.3, 1.3)
-		local z = rng:NextNumber(-1.3, 1.3)
-		local yy = 3.85 + (if i > 9 then 0.7 else 0) + rng:NextNumber(0, 0.15)
-		ball(
+	local function textOn(anchor: string, text: string, options: { [string]: any })
+		local size = MeshKit.anchorSize(data, anchor)
+		local face = box(
 			m,
-			"PrizeBall",
-			rng:NextNumber(0.75, 0.95),
-			at(base, x, yy, z),
-			colours[rng:NextInteger(1, #colours)],
-			DECOR
+			anchor,
+			Vector3.new(size[1], size[2], 0.02),
+			MeshKit.at(data, anchor, base),
+			C.White,
+			{ decor = true, Transparency = 1, CastShadow = false }
 		)
+		Build.text(face, Enum.NormalId.Front, text, options :: any)
+		return face
 	end
-
-	-- the claw, dangling
-	box(m, "ClawRail", Vector3.new(3.4, 0.15, 0.15), at(base, 0, 7.45, 0.3), C.Steel, DECOR)
-	box(m, "ClawCable", Vector3.new(0.06, 1.3, 0.06), at(base, 0.5, 6.8, 0.3), C.Charcoal, DECOR)
-	ball(m, "ClawHub", 0.45, at(base, 0.5, 6.1, 0.3), C.Steel, DECOR)
-	for i = 0, 2 do
-		local angle = math.rad(i * 120)
-		box(
-			m,
-			"ClawProng",
-			Vector3.new(0.12, 0.8, 0.12),
-			at(base, 0.5, 5.75, 0.3)
-				* CFrame.Angles(0, angle, 0)
-				* CFrame.new(0, 0, 0.25)
-				* CFrame.Angles(math.rad(25), 0, 0),
-			C.Steel,
-			DECOR
-		)
-	end
-
-	-- header with lights
-	local header = box(m, "Header", Vector3.new(4.2, 1.3, 4.2), at(base, 0, 8.25, 0), C.Red)
-	Build.text(header, Enum.NormalId.Front, "CLAW-SOME!", { color = C.Cheese, stroke = C.RedDark })
-	box(
-		m,
-		"HeaderGlow",
-		Vector3.new(4.3, 0.15, 4.3),
-		at(base, 0, 7.6, 0),
-		C.Pink,
-		{ decor = true, Material = Enum.Material.Neon }
-	)
-	Build.pointLight(header, C.Pink, 10, 0.8)
-
-	-- taped-on sign
-	local sorry = box(
-		m,
-		"OutOfOrder",
-		Vector3.new(1.8, 1, 0.05),
-		at(base, 0, 5.2, -1.92) * CFrame.Angles(0, 0, math.rad(-6)),
-		C.White,
-		DECOR
-	)
-	Build.text(
-		sorry,
-		Enum.NormalId.Front,
-		"OUT OF ORDER\n(it bites)",
-		{ color = C.Red, font = Enum.Font.PermanentMarker }
-	)
+	local marquee = textOn("Marquee", "CLAW-SOME!", { color = C.RedDark, font = Enum.Font.FredokaOne })
+	Build.pointLight(marquee, C.Pink, 10, 0.8)
+	textOn("Sorry", "OUT OF ORDER\n(it bites)", { color = C.Red, font = Enum.Font.PermanentMarker })
 
 	m.PrimaryPart = cabinet
 	return m
@@ -634,49 +586,23 @@ end
 ---------------------------------------------------------------------------
 function Props.crate(parent: Instance, base: CFrame, size: number, stencil: string?): Model
 	local m = Build.model(parent, "Crate")
-	local s = size
-	local core = box(
-		m,
-		"Core",
-		Vector3.new(s - 0.1, s - 0.1, s - 0.1),
-		at(base, 0, s / 2, 0),
-		C.WoodLight,
-		{ Material = Enum.Material.WoodPlanks }
-	)
-	local t = 0.32
-	for _, x in { -1, 1 } do
-		for _, z in { -1, 1 } do
-			box(m, "Corner", Vector3.new(t, s, t), at(base, x * (s - t) / 2, s / 2, z * (s - t) / 2), C.Wood)
-		end
-	end
-	for _, y in { t / 2, s - t / 2 } do
-		for _, z in { -1, 1 } do
-			box(m, "Rail", Vector3.new(s, t, t), at(base, 0, y, z * (s - t) / 2), C.Wood)
-		end
-		for _, x in { -1, 1 } do
-			box(m, "Rail", Vector3.new(t, t, s), at(base, x * (s - t) / 2, y, 0), C.Wood)
-		end
-	end
-	-- diagonal brace on the front
-	local diag = math.sqrt(2) * (s - 2 * t)
-	box(
-		m,
-		"Brace",
-		Vector3.new(diag, t, 0.1),
-		at(base, 0, s / 2, -s / 2 + 0.02) * CFrame.Angles(0, 0, math.rad(45)),
-		C.Wood,
-		DECOR
-	)
+	local data = Meshes.Crate
+	local scale = size / 4 -- the sculpted crate is 4 studs a side
+	local core = box(m, "Core", Vector3.new(size, size, size), at(base, 0, size / 2, 0), C.WoodLight, HIDDEN)
+	MeshKit.place(m, data, base, { scale = scale })
 	if stencil then
-		local face = box(
-			m,
-			"Stencil",
-			Vector3.new(s * 0.7, s * 0.35, 0.05),
-			at(base, 0, s * 0.72, s / 2 - 0.02),
-			C.WoodLight,
-			DECOR
-		)
-		Build.text(face, Enum.NormalId.Back, stencil, { color = C.WoodDark, font = Enum.Font.Arcade })
+		local area = MeshKit.anchorSize(data, "StencilFront")
+		for _, name in { "StencilFront", "StencilBack" } do
+			local face = box(
+				m,
+				name,
+				Vector3.new(area[1] * scale, area[2] * scale, 0.02),
+				MeshKit.at(data, name, base, scale),
+				C.WoodLight,
+				{ decor = true, Transparency = 1, CastShadow = false }
+			)
+			Build.text(face, Enum.NormalId.Front, stencil, { color = C.WoodDark, font = Enum.Font.Arcade })
+		end
 	end
 	m.PrimaryPart = core
 	return m
@@ -684,12 +610,9 @@ end
 
 function Props.pallet(parent: Instance, base: CFrame): Model
 	local m = Build.model(parent, "Pallet")
-	for _, x in { -1.8, 0, 1.8 } do
-		box(m, "Runner", Vector3.new(0.5, 0.45, 4.4), at(base, x, 0.225, 0), C.Wood)
-	end
-	for i = -3, 3 do
-		box(m, "Slat", Vector3.new(4.4, 0.15, 0.5), at(base, 0, 0.53, i * 0.65), C.WoodLight, DECOR)
-	end
+	local body = box(m, "Body", Vector3.new(4.4, 0.6, 4.4), at(base, 0, 0.3, 0), C.Wood, HIDDEN)
+	MeshKit.place(m, Meshes.Pallet, base)
+	m.PrimaryPart = body
 	return m
 end
 
@@ -776,12 +699,9 @@ end
 
 function Props.plant(parent: Instance, base: CFrame): Model
 	local m = Build.model(parent, "PottedPlant")
-	post(m, "Pot", 2, 2, base, C.Brick)
-	post(m, "PotRim", 0.35, 2.3, base * CFrame.new(0, 1.9, 0), C.BrickDark, DECOR)
-	post(m, "Soil", 0.1, 1.9, base * CFrame.new(0, 2.0, 0), C.Bark, DECOR)
-	ball(m, "Leaves", 2.6, base * CFrame.new(0, 3.3, 0), C.Leaf, DECOR)
-	ball(m, "Leaves", 1.8, base * CFrame.new(0.7, 4.1, 0.2), C.LeafLight, DECOR)
-	ball(m, "Leaves", 1.7, base * CFrame.new(-0.6, 3.9, -0.4), C.LeafDark, DECOR)
+	local pot = box(m, "Pot", Vector3.new(2.1, 1.9, 2.1), at(base, 0, 0.95, 0), C.Brick, HIDDEN)
+	MeshKit.place(m, Meshes.PottedPlant, base)
+	m.PrimaryPart = pot
 	return m
 end
 

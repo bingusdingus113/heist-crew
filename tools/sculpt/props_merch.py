@@ -316,8 +316,8 @@ def gift_basket() -> Sculpt:
 def mini_wheel() -> Sculpt:
     """A little waxed cheese wheel with a paper label on top."""
     s = Sculpt()
-    s.lathe("Wax", WAX, fillet([(0, 0), (0.4, 0), (0.4, 0.34), (0, 0.34)], [0, 0.09, 0.09, 0], 3), segments=SEG)
-    s.lathe("Label", CREAM, [(0, 0.33), (0.2, 0.33), (0.2, 0.348), (0, 0.348)], segments=SEG)
+    s.lathe("Wax", WAX, fillet([(0, 0), (0.4, 0), (0.4, 0.34), (0, 0.34)], [0, 0.09, 0.09, 0], 3), segments=18)
+    s.lathe("Label", CREAM, [(0, 0.33), (0.2, 0.33), (0.2, 0.348), (0, 0.348)], segments=18)
     return s
 
 

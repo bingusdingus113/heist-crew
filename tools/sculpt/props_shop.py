@@ -277,6 +277,175 @@ def little_gouda() -> Sculpt:
     return s
 
 
+# ------------------------------------------------------------------ the claw machine
+
+
+def claw_machine() -> Sculpt:
+    """CLAW-SOME!: a red claw machine with a cheese-yellow frame, a glass case of prize
+    capsules, a chrome claw on its gantry, a sloped control panel with a joystick and a big
+    button, a marquee ringed with bulbs and a grinning cheese on top. Out of order (it bites).
+    Stands on y = 0, 4 x 4, its panel sticking out at the front (-Z)."""
+    from csg import Solid, arc_points, extrude_mesh, rounded_prism, rounded_rect, sphere_mesh
+    from props_merch import wedge_parts
+
+    s = Sculpt()
+    PINK = (240, 120, 160)
+    SKY = (90, 170, 230)
+    PURPLE = (140, 96, 200)
+    LEAF = (88, 164, 72)
+    GLASS = (150, 200, 225)
+    WARM = (255, 214, 160)
+    TAPE = (238, 228, 186)
+
+    # the cabinet
+    s.box("Kick", BLACK, (0, 0.15, 0), (1.9, 0.15, 1.9), 0.04)
+    s.box("Body", RED, (0, 1.75, 0), (2.0, 1.45, 2.0), 0.12)
+    s.box("Frame", CHEESE, (0, 3.3, 0), (2.07, 0.1, 2.07), 0.05)
+    # cheese holes on the sides
+    for sx in (-1, 1):
+        for cy, cz, r in ((2.1, 0.6, 0.55), (1.0, -0.7, 0.35), (2.55, -0.95, 0.22), (0.9, 1.15, 0.2)):
+            s.lathe("Dots", CHEESE, [(0, 0), (r, 0), (r, 0.02), (0, 0.02)], at=(sx * 2.0, cy, cz), R=rot_z(-90 * sx), segments=24)
+    # the prize door, bottom right, and the coin door, bottom left
+    door = rounded_rect(0.68, 0.55, 0.14, 5)
+    hole = rounded_rect(0.52, 0.4, 0.08, 4)
+    s.mesh("Chrome", CHROME, rounded_prism(door, -0.04, 0.04, 0.03, holes=[hole[::-1]], t=(1.0, 1.15, -2.02), segments=8).mesh(), reflectance=0.25)
+    s.box("Hole", BLACK, (1.0, 1.15, -1.98), (0.52, 0.4, 0.03), 0.0)
+    s.box("Flap", (60, 60, 70), (1.0, 1.25, -2.0), (0.5, 0.3, 0.012), 0.01, R=rot_x(-12))
+    s.box("Chrome", CHROME, (-1.0, 1.35, -2.02), (0.42, 0.6, 0.03), 0.03, reflectance=0.25)
+    s.box("Hole", BLACK, (-1.0, 1.65, -2.05), (0.05, 0.16, 0.012), 0.0)
+    s.box("Coin", RED_DARK, (-1.0, 1.15, -2.05), (0.2, 0.12, 0.01), 0.01)
+
+    # the sloped control panel
+    side = [(-1.97, 2.35), (-2.72, 2.5), (-2.72, 2.88), (-1.97, 3.22)]
+    s.mesh("Panel", RED_DARK, rounded_prism(side, -1.72, 1.72, 0.06, R=rot_y(-90), segments=8).mesh())
+    slope = math.degrees(math.atan2(3.22 - 2.88, 2.72 - 1.97))
+    s.box("Deck", BLACK, (0, 3.06, -2.345), (1.6, 0.012, 0.36), 0.008, R=rot_x(-slope))
+
+    def on_deck(x, z):
+        y = 2.88 + (z + 2.72) / 0.75 * 0.34 + 0.02
+        return (x, y, z)
+
+    jx, jy, jz = on_deck(-0.85, -2.32)
+    s.lathe("Boot", BLACK, fillet([(0, 0), (0.2, 0), (0.08, 0.14), (0.05, 0.16), (0, 0.16)], [0, 0.05, 0.03, 0.01, 0], 3), at=(jx, jy, jz), segments=16)
+    s.cyl("Chrome", CHROME, (jx, jy + 0.1, jz), (jx, jy + 0.55, jz), 0.035, r=0.0, reflectance=0.25)
+    s.lathe("Knob", RED, [(0, -0.17), (0.12, -0.12), (0.17, 0.0), (0.12, 0.12), (0, 0.17)], at=(jx, jy + 0.68, jz), segments=18)
+    bx, by, bz = on_deck(0.75, -2.32)
+    s.lathe("Chrome", CHROME, fillet([(0, 0), (0.26, 0), (0.26, 0.06), (0, 0.06)], [0, 0.02, 0.02, 0], 2), at=(bx, by, bz), R=rot_x(-slope), segments=20, reflectance=0.25)
+    s.lathe("Button", SKY, [(0, 0.04), (0.2, 0.04), (0.2, 0.1), (0.14, 0.15), (0, 0.17)], at=(bx, by, bz), R=rot_x(-slope), segments=20)
+    s.style("Button", material="Neon")
+    for x in (0.05, 1.3):
+        cx, cy, cz = on_deck(x, -2.5)
+        s.lathe("Knob", RED, [(0, 0.0), (0.08, 0.0), (0.08, 0.06), (0, 0.08)], at=(cx, cy, cz), R=rot_x(-slope), segments=12)
+
+    # the glass case: yellow corner posts, a top frame and four panes
+    for x in (-1.86, 1.86):
+        for z in (-1.86, 1.86):
+            s.box("Frame", CHEESE, (x, 5.5, z), (0.16, 2.1, 0.16), 0.05)
+    for z in (-1.86, 1.86):
+        s.box("Frame", CHEESE, (0, 7.52, z), (1.9, 0.1, 0.14), 0.04)
+    for x in (-1.86, 1.86):
+        s.box("Frame", CHEESE, (x, 7.52, 0), (0.14, 0.1, 1.9), 0.04)
+    s.box("Floor", (40, 36, 48), (0, 3.43, 0), (1.72, 0.03, 1.72), 0.0)
+    for z in (-1.86, 1.86):
+        s.box("Glass", GLASS, (0, 5.45, z), (1.72, 2.0, 0.03), 0.0)
+    for x in (-1.86, 1.86):
+        s.box("Glass", GLASS, (x, 5.45, 0), (0.03, 2.0, 1.72), 0.0)
+    s.style("Glass", transparency=0.7, reflectance=0.15)
+    # the drop chute in the front right corner
+    s.lathe("Chrome", CHROME, [(0.42, 3.4), (0.5, 3.4), (0.5, 3.95), (0.42, 3.95)], at=(1.0, 0, -1.0), segments=24, reflectance=0.25)
+    s.lathe("Hole", BLACK, [(0, 3.45), (0.43, 3.45), (0.43, 3.47), (0, 3.47)], at=(1.0, 0, -1.0), segments=24)
+
+    # a heap of prize capsules, two-tone, on the floor of the case
+    rng = np.random.default_rng(8)
+    tops = (("CapsPink", PINK), ("CapsSky", SKY), ("CapsYellow", CHEESE), ("CapsPurple", PURPLE), ("CapsGreen", LEAF))
+    placed = []
+    tries = 0
+    while len(placed) < 17 and tries < 4000:
+        tries += 1
+        r = rng.uniform(0.3, 0.38)
+        x, z = rng.uniform(-1.6 + r, 1.6 - r), rng.uniform(-1.6 + r, 1.6 - r)
+        if (x - 1.0) ** 2 + (z + 1.0) ** 2 < (0.6 + r) ** 2:
+            continue  # keep the chute clear
+        # settle it on the floor or on the capsules under it
+        y = 3.46 + r
+        for (px, py, pz, pr) in placed:
+            d2 = (x - px) ** 2 + (z - pz) ** 2
+            if d2 < (r + pr) ** 2:
+                y = max(y, py + math.sqrt((r + pr) ** 2 - d2))
+        if y > 3.46 + r + 0.75:
+            continue
+        placed.append((x, y, z, r))
+    for k, (x, y, z, r) in enumerate(placed):
+        name, col = tops[k % len(tops)]
+        R = rot_x(rng.uniform(-35, 35)) @ rot_z(rng.uniform(-35, 35))
+        top = [(0, 0.0)] + [(r * math.cos(a), r * math.sin(a)) for a in np.linspace(0, math.pi / 2, 6)][:-1] + [(0, r)]
+        bot = [(0, -r)] + [(r * math.cos(a), r * math.sin(a)) for a in np.linspace(-math.pi / 2, 0, 6)][1:] + [(0, 0.0)]
+        s.lathe(name, col, top, at=(x, y, z), R=R, segments=14)
+        s.lathe("CapsWhite", WHITE, bot, at=(x, y, z), R=R, segments=14)
+
+    # the claw on its gantry
+    for z in (-1.55, 1.55):
+        s.cyl("Chrome", CHROME, (-1.7, 7.3, z), (1.7, 7.3, z), 0.05, r=0.0, reflectance=0.25)
+    s.cyl("Chrome", CHROME, (0.5, 7.25, -1.55), (0.5, 7.25, 1.55), 0.05, r=0.0, reflectance=0.25)
+    s.box("Carriage", CHARCOAL, (0.5, 7.12, 0.3), (0.22, 0.12, 0.22), 0.04)
+    s.cyl("Cable", BLACK, (0.5, 7.0, 0.3), (0.5, 6.32, 0.3), 0.022, r=0.0)
+    hub = fillet([(0, 0), (0.17, 0), (0.2, 0.12), (0.13, 0.3), (0.06, 0.34), (0, 0.34)], [0, 0.03, 0.06, 0.05, 0.02, 0], 3)
+    s.lathe("Chrome", CHROME, hub, at=(0.5, 6.0, 0.3), segments=18, reflectance=0.25)
+    for k in range(3):
+        a = math.radians(k * 120 + 30)
+        ca, sa = math.cos(a), math.sin(a)
+        prong = []
+        for rr, dy in ((0.13, 0.02), (0.3, -0.18), (0.36, -0.46), (0.22, -0.7)):
+            prong.append((0.5 + rr * ca, 6.0 + dy, 0.3 + rr * sa))
+        s.rope("Chrome", CHROME, prong, 0.04, sides=8, samples=4, reflectance=0.25)
+
+    # the marquee, its bulbs and a pink glow underneath
+    s.box("Body", RED, (0, 8.27, 0), (2.1, 0.66, 2.1), 0.12)
+    s.box("Sign", CHEESE, (0, 8.27, -2.12), (1.78, 0.42, 0.03), 0.04)
+    s.anchor("Marquee", (0, 8.27, -2.16), size=(3.3, 0.78))
+    bulbs = []
+    for k in range(9):
+        bulbs.append((-1.9 + 3.8 * k / 8, 8.8))
+        bulbs.append((-1.9 + 3.8 * k / 8, 7.74))
+    bulbs += [(-1.98, 8.27), (1.98, 8.27)]
+    for bx2, by2 in bulbs:
+        s.lathe("Bulbs", WARM, [(0, -0.075), (0.06, -0.05), (0.075, 0.0), (0.06, 0.05), (0, 0.075)], at=(bx2, by2, -2.11), segments=8)
+    s.style("Bulbs", material="Neon")
+    for z in (-2.13, 2.13):
+        s.box("Glow", PINK, (0, 7.6, z), (2.05, 0.04, 0.03), 0.0)
+    for x in (-2.13, 2.13):
+        s.box("Glow", PINK, (x, 7.6, 0), (0.03, 0.04, 2.05), 0.0)
+    s.style("Glow", material="Neon")
+
+    # a grinning cheese on the roof, its holey face to the front
+    at = np.array([0.0, 8.93, 0.45])
+    cheese, rind = wedge_parts(1.8, 1.15, seed=21, holes=5, at=tuple(at), yaw=0)
+    s.mesh("Cheese", CHEESE, cheese)
+    s.mesh("Rind", (232, 150, 38), rind)
+    half = math.radians(22)
+    along = np.array([-math.cos(half), 0.0, -math.sin(half)])  # from the point, along the front face
+    out = np.array([math.sin(half), 0.0, -math.cos(half)])  # straight out of the front face
+    apex = at + np.array([0.9, 0.0, 0.0])
+    face_R = rot_y(-22) @ rot_x(-90)
+    for d in (0.68, 1.28):
+        c = apex + along * d + np.array([0, 0.74, 0])
+        s.lathe("Eyes", WHITE, [(0, -0.19), (0.14, -0.13), (0.19, 0), (0.14, 0.13), (0, 0.19)], at=tuple(c + out * 0.02), R=face_R, segments=16)
+        s.lathe("Pupils", BLACK, [(0, -0.09), (0.08, -0.06), (0.09, 0), (0.08, 0.06), (0, 0.09)], at=tuple(c + out * 0.16 + along * 0.03 - np.array([0, 0.03, 0])), R=face_R, segments=12)
+    smile = [apex + along * d + np.array([0, y, 0]) + out * 0.03 for d, y in ((0.58, 0.44), (0.82, 0.32), (1.14, 0.32), (1.38, 0.44))]
+    s.rope("Pupils", BLACK, [tuple(p) for p in smile], 0.035, sides=6, samples=4)
+
+    # the apology, taped to the glass
+    tilt = rot_z(-6)
+    s.box("Paper", WHITE, (0, 5.2, -1.91), (0.9, 0.5, 0.006), 0.0, R=tilt)
+    for tx in (-0.75, 0.75):
+        p = tilt @ np.array([tx, 0.45, 0.0])
+        s.box("Tape", TAPE, (p[0], 5.2 + p[1], -1.915), (0.16, 0.06, 0.004), 0.0, R=tilt @ rot_z(18 if tx < 0 else -18))
+    up = tilt @ np.array([0.0, 1.0, 0.0])
+    s.anchor("Sorry", (0, 5.2, -1.92), look=(0, 0, -1), up=tuple(up), size=(1.7, 0.92))
+    s.anchor("Body", (0, 4.45, 0), size=(4.2, 8.9, 4.2))
+    return s
+
+
 MODELS = {
     "LittleGouda": little_gouda,
     "ShopCounter": shop_counter,
@@ -284,4 +453,5 @@ MODELS = {
     "ServiceBell": service_bell,
     "SandwichPlate": sandwich_plate,
     "Stool": stool,
+    "ClawMachine": claw_machine,
 }

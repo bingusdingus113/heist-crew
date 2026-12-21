@@ -118,9 +118,10 @@ class Sculpt:
         """A closed (x, z) cross-section carried up through rows of (y, scale)."""
         self.mesh(part, color, loft_mesh(section, rows, R, vec(at), caps[0], caps[1]), material, reflectance)
 
-    def rope(self, part: str, color, points, radius, sides: int = 12, samples: int = 6, material="SmoothPlastic", reflectance=0.0):
-        """A round tube along a smooth curve through the points, with rounded ends."""
-        self.mesh(part, color, sweep_mesh(points, radius, sides, samples), material, reflectance)
+    def rope(self, part: str, color, points, radius, sides: int = 12, samples: int = 6, material="SmoothPlastic", reflectance=0.0, caps: bool = True):
+        """A round tube along a smooth curve through the points, with rounded ends (unless caps
+        is False, for ends tucked out of sight)."""
+        self.mesh(part, color, sweep_mesh(points, radius, sides, samples, caps), material, reflectance)
 
     def _turned(self, part, color, prof, a, b, tol, material, reflectance):
         d = b - a

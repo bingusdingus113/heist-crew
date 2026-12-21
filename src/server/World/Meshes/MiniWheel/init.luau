@@ -35,7 +35,8 @@ local model: MeshKit.ModelData = {
 			data = packed("Label", 1),
 		},
 	},
-	anchors = {},
+	anchors = {
+	},
 }
 
 return model
