@@ -8,11 +8,20 @@ local Build = require(script.Parent.Build)
 local Arch = require(script.Parent.Arch)
 local Exhibits = require(script.Parent.ExhibitProps)
 local Layout = require(script.Parent.Layout)
+local MeshKit = require(script.Parent.MeshKit)
 local Props = require(script.Parent.Props)
+
+-- the sculpted models (tools/sculpt), each a MeshKit.ModelData
+local Meshes = {
+	Hatchback = require(script.Parent.Meshes.Hatchback) :: MeshKit.ModelData,
+	PoliceCar = require(script.Parent.Meshes.PoliceCar) :: MeshKit.ModelData,
+}
 
 local C = Build.Palette
 local box, wedge, cyl, ball, post = Build.box, Build.wedge, Build.cylinder, Build.ball, Build.post
 local DECOR = { decor = true }
+-- an invisible stand-in that players bump into, under a sculpted model
+local HIDDEN = { Transparency = 1, CastShadow = false, CanQuery = false, CanTouch = false }
 local F = Layout.FLOOR
 local GRASS = Layout.GRASS
 local ROAD = Layout.ROAD
@@ -394,76 +403,35 @@ local function dumpster(parent: Instance, base: CFrame, label: string)
 	return m
 end
 
--- Little hatchback, about 11 long. Front faces -Z.
-local function car(parent: Instance, base: CFrame, colour: Color3, plate: string)
-	local m = Build.model(parent, "Car")
-	box(m, "Body", Vector3.new(5.4, 2.2, 10.6), base * CFrame.new(0, 2.1, 0), colour)
-	box(m, "Cabin", Vector3.new(5, 2.2, 6), base * CFrame.new(0, 4.3, 0.9), colour)
-	box(
-		m,
-		"Windscreen",
-		Vector3.new(4.6, 1.8, 0.1),
-		base * CFrame.new(0, 4.4, -2.12),
-		Color3.fromRGB(150, 190, 220),
-		{
-			decor = true,
-			Material = Enum.Material.Glass,
-			Transparency = 0.2,
-		}
-	)
-	for _, x in { -2.52, 2.52 } do
-		box(
-			m,
-			"SideWindow",
-			Vector3.new(0.1, 1.6, 5.2),
-			base * CFrame.new(x, 4.4, 0.9),
-			Color3.fromRGB(150, 190, 220),
-			{
-				decor = true,
-				Material = Enum.Material.Glass,
-				Transparency = 0.2,
-			}
-		)
-		for _, z in { -3.4, 3.4 } do
-			cyl(m, "Wheel", 1, 2.4, base * CFrame.new(x * 0.95, 1.2, z), C.Black, DECOR)
-			cyl(m, "Hubcap", 1.05, 1.2, base * CFrame.new(x * 0.95, 1.2, z), C.Chrome, DECOR)
-		end
+-- Little round-nosed hatchback (sculpted), about 11 long, its body in `colour`. Front faces -Z.
+local function car(parent: Instance, base: CFrame, colour: Color3, plate: string, police: boolean?)
+	local m = Build.model(parent, if police then "PoliceCar" else "Car")
+	local data = if police then Meshes.PoliceCar else Meshes.Hatchback
+	local body = box(m, "Body", Vector3.new(5.4, 2.4, 11), base * CFrame.new(0, 2.1, 0), colour, HIDDEN)
+	box(m, "Cabin", Vector3.new(4.6, 2.2, 6.2), base * CFrame.new(0, 4.2, 0.85), colour, HIDDEN)
+	MeshKit.place(m, data, base, if police then nil else { colors = { Paint = colour } })
+	for _, name in { "PlateFront", "PlateBack" } do
+		Exhibits.writeOn(m, data, name, base, plate, { color = C.Navy, font = Enum.Font.GothamBlack })
 	end
-	for _, x in { -1.8, 1.8 } do
-		box(m, "Headlight", Vector3.new(1, 0.6, 0.1), base * CFrame.new(x, 2.4, -5.32), C.WarmLight, DECOR)
-		box(m, "Taillight", Vector3.new(0.9, 0.5, 0.1), base * CFrame.new(x, 2.5, 5.32), C.Red, DECOR)
-	end
-	local plateBox =
-		box(m, "Plate", Vector3.new(2, 0.6, 0.06), base * CFrame.new(0, 1.6, 5.33), C.White, DECOR)
-	Build.text(plateBox, Enum.NormalId.Back, plate, { color = C.Navy, font = Enum.Font.GothamBlack })
+	m.PrimaryPart = body
 	return m
 end
 
 -- The town's only police car, parked for the night with its lights off.
 local function policeCar(parent: Instance, base: CFrame)
-	local m = car(parent, base, C.White, "COP 1")
-	m.Name = "PoliceCar"
-	box(m, "LightBarRed", Vector3.new(1.8, 0.5, 1), base * CFrame.new(-0.9, 5.65, 0.6), C.RedDark, DECOR)
-	box(m, "LightBarBlue", Vector3.new(1.8, 0.5, 1), base * CFrame.new(0.9, 5.65, 0.6), C.Navy, DECOR)
-	box(m, "Bonnet", Vector3.new(5.44, 0.1, 3.2), base * CFrame.new(0, 3.22, -3.6), C.Navy, DECOR)
-	for _, side in { -1, 1 } do
-		local panel = box(
-			m,
-			"DoorPanel",
-			Vector3.new(0.06, 1, 4.2),
-			base * CFrame.new(side * 2.73, 2.3, 0.4),
-			C.Navy,
-			DECOR
-		)
-		Build.text(
-			panel,
-			if side > 0 then Enum.NormalId.Right else Enum.NormalId.Left,
-			"POLICE",
-			{ color = C.White, font = Enum.Font.GothamBlack }
-		)
+	local m = car(parent, base, C.White, "COP 1", true)
+	local data = Meshes.PoliceCar
+	for _, door in { "DoorR", "DoorL" } do
+		Exhibits.writeOn(m, data, door, base, "POLICE", { color = C.White, font = Enum.Font.GothamBlack })
 	end
-	local note = box(m, "Note", Vector3.new(2.2, 0.06, 1.4), base * CFrame.new(0, 5.42, 2.6), C.Stripe, DECOR)
-	Build.text(note, Enum.NormalId.Top, "BACK AT 9\nzzz", { color = C.Black, font = Enum.Font.GothamBlack })
+	Exhibits.writeOn(
+		m,
+		data,
+		"Note",
+		base,
+		"BACK AT 9\nzzz",
+		{ color = C.Black, font = Enum.Font.PermanentMarker }
+	)
 	return m
 end
 

@@ -9,6 +9,7 @@ local MeshKit = require(script.Parent.MeshKit)
 
 -- the sculpted models (tools/sculpt), each a MeshKit.ModelData
 local Meshes = {
+	GetawayVan = require(script.Parent.Meshes.GetawayVan) :: MeshKit.ModelData,
 	LittleGouda = require(script.Parent.Meshes.LittleGouda) :: MeshKit.ModelData,
 	ShopCounter = require(script.Parent.Meshes.ShopCounter) :: MeshKit.ModelData,
 	Till = require(script.Parent.Meshes.Till) :: MeshKit.ModelData,
@@ -51,141 +52,48 @@ local function at(base: CFrame, x: number, y: number, z: number): CFrame
 end
 
 ---------------------------------------------------------------------------
--- Getaway van: a chunky cartoon delivery van with a cheese on the roof.
--- About 16 long, 7.6 wide, 9.5 tall. Front faces -Z.
+-- Getaway van: a chunky cream delivery van with a melted-cheese roof and a giant cheese wedge
+-- strapped to its roof rack (sculpted). About 16.6 long, 7 wide, 10.6 tall. Front faces -Z.
 ---------------------------------------------------------------------------
 function Props.van(parent: Instance, base: CFrame): Model
 	local m = Build.model(parent, "GetawayVan")
+	local data = Meshes.GetawayVan
+	-- what players bump into: the box, the cab and the nose
+	local body = box(m, "Body", Vector3.new(7, 7.1, 11.55), at(base, 0, 4.55, 3.22), C.Ivory, HIDDEN)
+	box(m, "Cab", Vector3.new(7, 7.05, 2.45), at(base, 0, 4.53, -3.78), C.Ivory, HIDDEN)
+	box(m, "Nose", Vector3.new(7.4, 3.9, 2.74), at(base, 0, 2.85, -6.37), C.Ivory, HIDDEN)
+	box(m, "RoofCheese", Vector3.new(2.6, 2.5, 5.2), at(base, 0, 9.85, 3.1), C.Cheese, HIDDEN)
+	MeshKit.place(m, data, base)
 
-	-- Underbody and wheels
-	box(m, "Underbody", Vector3.new(6.4, 0.8, 14.6), at(base, 0, 1.4, 0.3), C.Black)
-	for _, z in { -4.9, 4.9 } do
-		for _, side in { -1, 1 } do
-			local hub = at(base, side * 3.3, 1.65, z)
-			cyl(m, "WheelArch", 0.4, 4, at(base, side * 3.42, 1.9, z), C.Black, DECOR)
-			cyl(m, "Tyre", 1.15, 3.3, hub, C.Black)
-			cyl(m, "Rim", 1.2, 1.9, hub, C.Chrome, DECOR)
-			cyl(m, "HubCap", 1.26, 0.8, hub, C.Steel, DECOR)
-		end
-	end
-
-	-- Body: cargo box, cab, hood and windscreen
-	local body = box(m, "CargoBody", Vector3.new(7, 6.1, 10.6), at(base, 0, 4.55, 2.8), C.Ivory)
-	box(m, "RoofCap", Vector3.new(6.6, 0.35, 10.2), at(base, 0, 7.75, 2.8), C.Ivory)
-	box(m, "CabLower", Vector3.new(7, 3.1, 4.2), at(base, 0, 3.05, -4.6), C.Ivory)
-	box(m, "Cabin", Vector3.new(7, 2.7, 2), at(base, 0, 5.95, -3.5), C.Ivory)
-	wedge(m, "Hood", Vector3.new(7, 0.6, 1.7), at(base, 0, 4.9, -5.85), C.Ivory)
-	wedge(m, "WindscreenFrame", Vector3.new(7, 2.7, 1.6), at(base, 0, 5.95, -5.3), C.Ivory)
-	do
-		-- glass laid on the windscreen slope
-		local bottom = Vector3.new(0, 4.6, -6.1)
-		local top = Vector3.new(0, 7.3, -4.5)
-		local mid = (bottom + top) / 2
-		local up = (top - bottom).Unit
-		local normal = Vector3.xAxis:Cross(up) * -1
-		local cf = base * CFrame.fromMatrix(mid + normal * 0.06, Vector3.xAxis, up)
-		box(m, "Windscreen", Vector3.new(6.2, (top - bottom).Magnitude * 0.82, 0.1), cf, C.Glass, {
-			decor = true,
-			Material = Enum.Material.Glass,
-			Reflectance = 0.15,
+	for _, side in { "SideR", "SideL" } do
+		Exhibits.writeOn(m, data, side, base, "TOTALLY LEGIT\nCHEESE DELIVERY", {
+			color = C.RedDark,
+			font = Enum.Font.FredokaOne,
+			pixelsPerStud = 40,
 		})
 	end
-
-	-- Side details (both sides)
-	for _, side in { -1, 1 } do
-		local x = side * 3.53
-		box(m, "SideWindow", Vector3.new(0.08, 1.9, 1.7), at(base, x, 6.05, -3.5), C.Glass, {
-			decor = true,
-			Material = Enum.Material.Glass,
-			Reflectance = 0.15,
-		})
-		box(m, "DoorLineFront", Vector3.new(0.06, 5.1, 0.08), at(base, x, 4.7, -5.75), C.Charcoal, DECOR)
-		box(m, "DoorLineBack", Vector3.new(0.06, 5.1, 0.08), at(base, x, 4.7, -2.45), C.Charcoal, DECOR)
-		box(
+	for _, plate in { "PlateFront", "PlateBack" } do
+		Exhibits.writeOn(m, data, plate, base, "GOUDA 1", { color = C.Navy, font = Enum.Font.GothamBlack })
+	end
+	Exhibits.writeOn(
+		m,
+		data,
+		"Sticker",
+		base,
+		"HOW'S MY DRIVING?\nPLEASE DON'T CALL",
+		{ color = C.Black, font = Enum.Font.GothamBold }
+	)
+	-- the engine's running: headlights on
+	for _, name in { "HeadlightR", "HeadlightL" } do
+		local lamp = box(
 			m,
-			"DoorHandle",
-			Vector3.new(0.12, 0.25, 0.7),
-			at(base, x + side * 0.04, 4.6, -3.0),
-			C.Chrome,
-			DECOR
+			name,
+			Vector3.new(0.6, 0.6, 0.1),
+			MeshKit.at(data, name, base),
+			C.WarmLight,
+			{ decor = true, Transparency = 1, CastShadow = false }
 		)
-		box(m, "Stripe", Vector3.new(0.06, 0.9, 15.4), at(base, x, 3.3, 0.2), C.Red, DECOR)
-		box(m, "Pinstripe", Vector3.new(0.06, 0.2, 15.4), at(base, x, 3.95, 0.2), C.Stripe, DECOR)
-		box(m, "Skirt", Vector3.new(0.1, 0.5, 15), at(base, side * 3.48, 1.73, 0.3), C.Charcoal, DECOR)
-		-- mirror on a little arm
-		box(m, "MirrorArm", Vector3.new(0.7, 0.15, 0.15), at(base, side * 3.85, 5.3, -4.7), C.Charcoal, DECOR)
-		box(m, "Mirror", Vector3.new(0.3, 1.1, 0.7), at(base, side * 4.25, 5.4, -4.7), C.Charcoal, DECOR)
-		-- side lettering
-		local panel = box(m, "SignPanel", Vector3.new(0.05, 3, 8.6), at(base, x, 5.75, 2.9), C.Ivory, DECOR)
-		Build.text(
-			panel,
-			if side > 0 then Enum.NormalId.Right else Enum.NormalId.Left,
-			"TOTALLY LEGIT\nCHEESE DELIVERY",
-			{
-				color = C.RedDark,
-				pixelsPerStud = 40,
-			}
-		)
-	end
-
-	-- Front: grille, headlights, bumper, plate
-	box(m, "Grille", Vector3.new(3.4, 1.4, 0.2), at(base, 0, 3.0, -6.75), C.Charcoal, DECOR)
-	for i = -1, 1 do
-		box(m, "GrilleBar", Vector3.new(3.2, 0.14, 0.1), at(base, 0, 3.0 + i * 0.4, -6.88), C.Chrome, DECOR)
-	end
-	for _, side in { -1, 1 } do
-		local light = at(base, side * 2.6, 3.1, -6.72) * ALONG_Z
-		cyl(m, "HeadlightRim", 0.2, 1.5, light, C.Chrome, DECOR)
-		local lamp = cyl(m, "Headlight", 0.3, 1.15, light * CFrame.new(-0.08, 0, 0), C.WarmLight, {
-			decor = true,
-			Material = Enum.Material.Neon,
-		})
-		Build.spotLight(lamp, Enum.NormalId.Left, C.WarmLight, 24, 50, 1.2)
-		box(m, "Indicator", Vector3.new(0.6, 0.3, 0.1), at(base, side * 2.6, 2.1, -6.75), C.Orange, {
-			decor = true,
-			Material = Enum.Material.Neon,
-		})
-	end
-	box(m, "FrontBumper", Vector3.new(7.4, 0.8, 0.7), at(base, 0, 1.8, -6.95), C.Charcoal)
-	local frontPlate =
-		box(m, "FrontPlate", Vector3.new(2, 0.5, 0.06), at(base, 0, 1.8, -7.33), C.White, DECOR)
-	Build.text(frontPlate, Enum.NormalId.Front, "GOUDA 1", { color = C.Navy, font = Enum.Font.GothamBlack })
-
-	-- Rear: doors, lights, bumper, plate
-	box(m, "RearDoorSplit", Vector3.new(0.08, 5.6, 0.06), at(base, 0, 4.6, 8.12), C.Charcoal, DECOR)
-	for _, side in { -1, 1 } do
-		box(m, "RearHandle", Vector3.new(0.15, 0.8, 0.12), at(base, side * 0.4, 4.4, 8.15), C.Chrome, DECOR)
-		box(m, "RearWindow", Vector3.new(2.4, 1.6, 0.06), at(base, side * 1.75, 6.3, 8.12), C.Glass, {
-			decor = true,
-			Material = Enum.Material.Glass,
-		})
-		box(m, "TailLight", Vector3.new(0.6, 1.5, 0.12), at(base, side * 3.05, 3.4, 8.12), C.Red, {
-			decor = true,
-			Material = Enum.Material.Neon,
-		})
-	end
-	box(m, "RearBumper", Vector3.new(7.4, 0.8, 0.7), at(base, 0, 1.8, 8.25), C.Charcoal)
-	local rearPlate = box(m, "RearPlate", Vector3.new(2, 0.5, 0.06), at(base, 0, 1.8, 8.63), C.White, DECOR)
-	Build.text(rearPlate, Enum.NormalId.Back, "GOUDA 1", { color = C.Navy, font = Enum.Font.GothamBlack })
-
-	-- Roof rack and the mascot: a giant cheese wedge
-	for _, side in { -1, 1 } do
-		box(m, "RackRail", Vector3.new(0.2, 0.2, 8.4), at(base, side * 2.6, 8.15, 2.8), C.Charcoal, DECOR)
-	end
-	for _, z in { -0.8, 2.8, 6.4 } do
-		box(m, "RackBar", Vector3.new(5.4, 0.2, 0.2), at(base, 0, 8.15, z), C.Charcoal, DECOR)
-	end
-	local cheeseCf = at(base, 0, 9.3, 2.8) * CFrame.Angles(0, math.rad(90), 0)
-	wedge(m, "RoofCheese", Vector3.new(2.2, 2.2, 4.6), cheeseCf, C.Cheese, DECOR)
-	for _, hole in
-		{
-			Vector3.new(1.12, -0.4, -0.6),
-			Vector3.new(1.12, 0.3, 0.9),
-			Vector3.new(-1.12, -0.5, 0.4),
-			Vector3.new(-1.12, 0.2, -1.2),
-		}
-	do
-		ball(m, "CheeseHole", 0.6, cheeseCf * CFrame.new(hole), C.Rind, DECOR)
+		Build.spotLight(lamp, Enum.NormalId.Front, C.WarmLight, 24, 50, 1.2)
 	end
 
 	m.PrimaryPart = body
