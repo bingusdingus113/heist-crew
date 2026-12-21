@@ -525,7 +525,7 @@ local function walls(parent: Instance)
 	)
 	Props.wallSign(
 		m,
-		CFrame.new(WEST, F + 15.6, CROSS_Z) * FACE_EAST,
+		CFrame.new(WEST, F + 16.6, CROSS_Z) * FACE_EAST, -- clear of the fire shutter's housing
 		Vector2.new(8, 1.6),
 		"GIFT SHOP",
 		C.Teal,

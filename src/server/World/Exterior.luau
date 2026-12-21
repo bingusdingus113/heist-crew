@@ -42,6 +42,24 @@ local Meshes = {
 	Keypad = require(script.Parent.Meshes.Keypad) :: MeshKit.ModelData,
 	RoofLadder = require(script.Parent.Meshes.RoofLadder) :: MeshKit.ModelData,
 	Drainpipe = require(script.Parent.Meshes.Drainpipe) :: MeshKit.ModelData,
+	-- the shops across the street and the Hall's roof balustrade (props_facade.py)
+	ShopDoor = require(script.Parent.Meshes.ShopDoor) :: MeshKit.ModelData,
+	BalustradeBay = require(script.Parent.Meshes.BalustradeBay) :: MeshKit.ModelData,
+	BalustradePier = require(script.Parent.Meshes.BalustradePier) :: MeshKit.ModelData,
+	RoofUrn = require(script.Parent.Meshes.RoofUrn) :: MeshKit.ModelData,
+}
+-- a shop's sign board and cornice, by the shop's width (sign: the shop's width less 4)
+local SHOP_SIGNS: { [number]: MeshKit.ModelData } = {
+	[18] = require(script.Parent.Meshes.ShopSign18) :: MeshKit.ModelData,
+	[20] = require(script.Parent.Meshes.ShopSign20) :: MeshKit.ModelData,
+	[22] = require(script.Parent.Meshes.ShopSign22) :: MeshKit.ModelData,
+	[24] = require(script.Parent.Meshes.ShopSign24) :: MeshKit.ModelData,
+}
+local SHOP_CORNICES: { [number]: MeshKit.ModelData } = {
+	[22] = require(script.Parent.Meshes.ShopCornice22) :: MeshKit.ModelData,
+	[24] = require(script.Parent.Meshes.ShopCornice24) :: MeshKit.ModelData,
+	[26] = require(script.Parent.Meshes.ShopCornice26) :: MeshKit.ModelData,
+	[28] = require(script.Parent.Meshes.ShopCornice28) :: MeshKit.ModelData,
 }
 
 local C = Build.Palette
@@ -936,32 +954,34 @@ local function shopFront(parent: Instance, spec: Shop, z: number)
 	)
 	box(
 		m,
-		"Cornice",
-		Vector3.new(spec.width + 1, 1, depth + 1),
-		CFrame.new(spec.x, F + spec.height + 0.5, z + depth / 2),
+		"Roof",
+		Vector3.new(spec.width, 0.3, depth),
+		CFrame.new(spec.x, F + spec.height + 0.15, z + depth / 2),
 		STONE_DARK
 	)
 	local frontFace = CFrame.new(spec.x, F, z) * FACE_SOUTH * yaw(180) -- facing the street (-Z)
-	-- door, shop window and sign
-	box(
-		m,
-		"Door",
-		Vector3.new(3, 6.5, 0.2),
-		frontFace * CFrame.new(-spec.width / 2 + 3.5, 3.25, -0.1),
-		C.WoodDark,
-		DECOR
-	)
+	-- a moulded cornice with brackets, standing a little proud of the roof
+	local cornice = SHOP_CORNICES[spec.width]
+	assert(cornice, `no sculpted cornice for a shop {spec.width} wide`)
+	MeshKit.place(m, cornice, frontFace * CFrame.new(0, spec.height + 0.18, 0))
+	-- door (painted the shop's colour), shop window and sign
+	MeshKit.place(m, Meshes.ShopDoor, frontFace * CFrame.new(-spec.width / 2 + 3.5, 0, 0), {
+		colors = { Door = spec.awning },
+		shadows = false,
+	})
 	Props.window(m, frontFace * CFrame.new(2, 4.2, 0), math.min(spec.width - 10, 12), 4.6, true)
-	local sign =
-		box(m, "Sign", Vector3.new(spec.width - 4, 1.8, 0.3), frontFace * CFrame.new(0, 8.6, -0.2), C.Cream)
-	Build.text(sign, Enum.NormalId.Front, spec.name, { color = C.Navy })
+	local signModel = SHOP_SIGNS[spec.width - 4]
+	assert(signModel, `no sculpted sign for a shop {spec.width} wide`)
+	local sign = frontFace * CFrame.new(0, 8.6, 0)
+	MeshKit.place(m, signModel, sign, { colors = { Frame = spec.awning }, shadows = false })
+	Exhibits.writeOn(m, signModel, "Sign", sign, spec.name, { color = C.Navy })
 	Props.awning(m, frontFace * CFrame.new(2, 7.4, 0), math.min(spec.width - 6, 14), spec.awning, C.White)
 	-- upper floor windows, some lit
 	local rng = Random.new(math.floor(spec.x))
 	for i = 0, math.floor((spec.width - 4) / 6) - 1 do
 		local x = -spec.width / 2 + 5 + i * 6
 		if spec.height > 14 then
-			Props.window(m, frontFace * CFrame.new(x, 13, 0), 3, 3.6, rng:NextNumber() < 0.4)
+			Props.window(m, frontFace * CFrame.new(x, 12.4, 0), 3, 3.6, rng:NextNumber() < 0.4)
 		end
 	end
 	return m
@@ -1228,55 +1248,36 @@ local function catwalkDeck(
 	end
 end
 
--- A stone balustrade along the Hall's roof edge: a run of balusters between piers, from pier `a` to
--- pier `b` (both centres). `y` is the top of the cornice it stands on.
+-- A stone balustrade along the Hall's roof edge: sculpted bays of turned balusters between
+-- piers, from pier `a` to pier `b` (both centres). `y` is the top of the cornice it stands on.
+-- Each bay is stretched a little along its length to fit the run.
 local function balustrade(parent: Instance, a: Vector3, b: Vector3, y: number, skipFirst: boolean?)
 	local flatA = Vector3.new(a.X, 0, a.Z)
 	local flatB = Vector3.new(b.X, 0, b.Z)
 	local length = (flatB - flatA).Magnitude
 	local dir = (flatB - flatA).Unit
 	local rot = CFrame.lookAt(Vector3.zero, dir)
-	local function at(s: number, height: number): CFrame
+	local function at(s: number): CFrame
 		local p = flatA + dir * s
-		return CFrame.new(p.X, height, p.Z) * rot
+		return CFrame.new(p.X, y, p.Z) * rot
 	end
-	local smooth = { decor = true }
-	local base, railY = y + 0.45, y + 1.95 -- top of the base, bottom of the rail
-	box(parent, "BalustradeBase", Vector3.new(1.1, 0.5, length), at(length / 2, y + 0.2), STONE, smooth)
-	box(parent, "BalustradeRail", Vector3.new(1.2, 0.4, length), at(length / 2, railY + 0.2), STONE, smooth)
 	local bays = math.max(1, math.round(length / 9.5))
 	local bay = length / bays
 	for i = 0, bays do
 		if not (i == 0 and skipFirst) then
-			local s = i * bay
-			box(
-				parent,
-				"Pier",
-				Vector3.new(1.3, railY + 0.4 - (y - 0.05), 1.3),
-				at(s, (y - 0.05 + railY + 0.4) / 2),
-				STONE,
-				smooth
-			)
-			box(parent, "PierCap", Vector3.new(1.55, 0.25, 1.55), at(s, railY + 0.525), STONE_DARK, smooth)
+			MeshKit.place(parent, Meshes.BalustradePier, at(i * bay))
 		end
 		if i < bays then
-			local clear = bay - 1.3
-			local count = math.max(1, math.floor(clear / 1.15))
-			local step = clear / count
-			for k = 1, count do
-				local s = i * bay + 0.65 + step * (k - 0.5)
-				post(parent, "Baluster", railY - base, 0.5, at(s, base), STONE, smooth)
-			end
+			MeshKit.place(parent, Meshes.BalustradeBay, at((i + 0.5) * bay), {
+				stretch = Vector3.new(1, 1, (bay - 1.3) / 8),
+			})
 		end
 	end
 end
 
 -- A stone urn on top of a balustrade pier (`top` is the top of the pier's cap).
 local function urn(parent: Instance, x: number, z: number, top: number)
-	local smooth = { decor = true }
-	post(parent, "UrnFoot", 0.3, 0.75, CFrame.new(x, top, z), STONE_DARK, smooth)
-	ball(parent, "Urn", 1.15, CFrame.new(x, top + 0.8, z), STONE, smooth)
-	ball(parent, "UrnFinial", 0.4, CFrame.new(x, top + 1.5, z), STONE_DARK, smooth)
+	MeshKit.place(parent, Meshes.RoofUrn, CFrame.new(x, top, z))
 end
 
 local function roofs(parent: Instance)

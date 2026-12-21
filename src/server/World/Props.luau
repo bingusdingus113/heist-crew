@@ -5,6 +5,7 @@
 
 local Build = require(script.Parent.Build)
 local Exhibits = require(script.Parent.ExhibitProps)
+local Layout = require(script.Parent.Layout)
 local MeshKit = require(script.Parent.MeshKit)
 
 -- the sculpted models (tools/sculpt), each a MeshKit.ModelData
@@ -48,11 +49,22 @@ local Meshes = {
 	AgingRackA = require(script.Parent.Meshes.AgingRackA) :: MeshKit.ModelData,
 	AgingRackB = require(script.Parent.Meshes.AgingRackB) :: MeshKit.ModelData,
 	AgingRackC = require(script.Parent.Meshes.AgingRackC) :: MeshKit.ModelData,
+	-- street fronts (props_facade.py)
+	ShopAwning12 = require(script.Parent.Meshes.ShopAwning12) :: MeshKit.ModelData,
+	ShopAwning14 = require(script.Parent.Meshes.ShopAwning14) :: MeshKit.ModelData,
+	WindowShop10 = require(script.Parent.Meshes.WindowShop10) :: MeshKit.ModelData,
+	WindowShop12 = require(script.Parent.Meshes.WindowShop12) :: MeshKit.ModelData,
+	WindowSash = require(script.Parent.Meshes.WindowSash) :: MeshKit.ModelData,
+	MouseHole = require(script.Parent.Meshes.MouseHole) :: MeshKit.ModelData,
+	MouseHolePeek = require(script.Parent.Meshes.MouseHolePeek) :: MeshKit.ModelData,
+	WallSconce = require(script.Parent.Meshes.WallSconce) :: MeshKit.ModelData,
+	ShutterHousing = require(script.Parent.Meshes.ShutterHousing) :: MeshKit.ModelData,
+	ShutterGuideL = require(script.Parent.Meshes.ShutterGuideL) :: MeshKit.ModelData,
+	ShutterGuideR = require(script.Parent.Meshes.ShutterGuideR) :: MeshKit.ModelData,
 }
 
 local C = Build.Palette
-local box, wedge, cyl, ball, post = Build.box, Build.wedge, Build.cylinder, Build.ball, Build.post
-local ALONG_Z = Build.ALONG_Z
+local box, wedge, post = Build.box, Build.wedge, Build.post
 local DECOR = { decor = true }
 -- an invisible stand-in that players bump into, under a sculpted model
 local HIDDEN = { Transparency = 1, CastShadow = false, CanQuery = false, CanTouch = false }
@@ -606,49 +618,31 @@ function Props.plant(parent: Instance, base: CFrame): Model
 	return m
 end
 
--- A cartoon mouse hole in a skirting board, with a sign for the neighbours. `base` sits on the
--- board's face at floor level, facing out into the room (-Z). The hole's lower half is under the floor.
+-- A mouse hole in the skirting board, a NO CATS placard leaning on the wall above it (and with
+-- `withMouse`, its owner looking out). `base` sits on the skirting's face at the floor, facing
+-- out into the room (-Z).
 function Props.mouseHole(parent: Instance, base: CFrame, withMouse: boolean?): Model
 	local m = Build.model(parent, "MouseHole")
-	cyl(m, "Hole", 0.04, 1.3, base * ALONG_Z, C.Black, DECOR)
-	local sign = box(m, "Sign", Vector3.new(0.8, 0.3, 0.04), base * CFrame.new(0, 1.05, 0.08), C.Ivory, DECOR)
-	Build.text(sign, Enum.NormalId.Front, "NO CATS", { color = C.RedDark, font = Enum.Font.GothamBlack })
-	if withMouse then
-		local grey = Color3.fromRGB(150, 150, 160)
-		local head = base * CFrame.new(0.12, 0.17, -0.16)
-		ball(m, "MouseHead", 0.34, head, grey, DECOR)
-		for _, side in { -1, 1 } do
-			ball(m, "MouseEar", 0.18, head * CFrame.new(side * 0.15, 0.15, 0.04), C.Pink, DECOR)
-			ball(m, "MouseEye", 0.06, head * CFrame.new(side * 0.07, 0.05, -0.15), C.Black, DECOR)
-		end
-		ball(m, "MouseNose", 0.07, head * CFrame.new(0, -0.02, -0.19), C.Pink, DECOR)
-	end
+	local model = if withMouse then Meshes.MouseHolePeek else Meshes.MouseHole
+	MeshKit.place(m, model, base, { shadows = false })
+	Exhibits.writeOn(m, model, "Sign", base, "NO CATS", { color = C.RedDark, font = Enum.Font.GothamBlack })
 	return m
 end
 
--- Wall lamp. `base` sits on the wall surface, facing out into the room (-Z).
+-- Wall lamp: a brass arm with a cream shade. `base` sits on the wall surface, facing out into
+-- the room (-Z).
 function Props.sconce(parent: Instance, base: CFrame): Model
 	local m = Build.model(parent, "Sconce")
-	box(m, "Plate", Vector3.new(0.8, 1.2, 0.15), base, C.Brass, DECOR)
-	box(m, "Arm", Vector3.new(0.15, 0.15, 0.8), base * CFrame.new(0, 0.1, -0.45), C.Brass, DECOR)
-	local bulb = ball(
+	MeshKit.place(m, Meshes.WallSconce, base, { shadows = false })
+	local glow = box(
 		m,
-		"Bulb",
-		0.5,
-		base * CFrame.new(0, 0.3, -0.9),
+		"Glow",
+		Vector3.new(0.2, 0.2, 0.2),
+		MeshKit.at(Meshes.WallSconce, "Bulb", base),
 		C.WarmLight,
-		{ decor = true, Material = Enum.Material.Neon }
+		{ decor = true, Transparency = 1, CastShadow = false }
 	)
-	post(
-		m,
-		"Shade",
-		0.7,
-		1.1,
-		base * CFrame.new(0, 0.25, -0.9),
-		C.Cream,
-		{ decor = true, Transparency = 0.15 }
-	)
-	Build.pointLight(bulb, C.WarmLight, 16, 1.1, true)
+	Build.pointLight(glow, C.WarmLight, 16, 1.1, true)
 	return m
 end
 
@@ -670,23 +664,22 @@ function Props.poster(
 end
 
 -- Window seen from one side. `base` sits on the wall surface, facing out (-Z).
--- `lit` makes the glass glow warm (a lit shop window seen from outside).
+-- `lit` makes the glass glow warm (a lit shop window seen from outside). The surround, glazing
+-- bars and sill are sculpted (tools/sculpt/props_facade.py) for each size the map uses.
+local WINDOWS: { [string]: { model: MeshKit.ModelData, frame: Color3 } } = {
+	["10x6.5"] = { model = Meshes.WindowShop10, frame = C.WoodDark },
+	["12x4.6"] = { model = Meshes.WindowShop12, frame = C.WoodDark },
+	["3x3.6"] = { model = Meshes.WindowSash, frame = C.White },
+}
 function Props.window(parent: Instance, base: CFrame, width: number, height: number, lit: boolean): Model
 	local m = Build.model(parent, "Window")
-	box(m, "Frame", Vector3.new(width + 0.8, height + 0.8, 0.25), base, C.WoodDark, DECOR)
-	box(
-		m,
-		"Sill",
-		Vector3.new(width + 1.4, 0.35, 0.8),
-		base * CFrame.new(0, -height / 2 - 0.45, -0.3),
-		C.Cream,
-		DECOR
-	)
+	local kind = WINDOWS[`{width}x{height}`]
+	assert(kind, `no sculpted window for {width} x {height}`)
 	box(
 		m,
 		"Glass",
 		Vector3.new(width, height, 0.1),
-		base * CFrame.new(0, 0, -0.15),
+		base * CFrame.new(0, 0, -0.06),
 		if lit then C.WarmLight else C.Navy,
 		{
 			decor = true,
@@ -695,64 +688,49 @@ function Props.window(parent: Instance, base: CFrame, width: number, height: num
 			Reflectance = if lit then 0 else 0.25,
 		}
 	)
-	box(m, "MullionV", Vector3.new(0.25, height, 0.15), base * CFrame.new(0, 0, -0.22), C.WoodDark, DECOR)
-	box(m, "MullionH", Vector3.new(width, 0.25, 0.15), base * CFrame.new(0, 0, -0.22), C.WoodDark, DECOR)
+	MeshKit.place(m, kind.model, base, { colors = { Frame = kind.frame }, shadows = false })
 	return m
 end
 
--- Striped shop awning. `base` sits on the wall at the awning's top edge, facing out (-Z).
+-- Striped shop awning (sculpted canvas with a scalloped valance). `base` sits on the wall at the
+-- awning's top edge, facing out (-Z). Players can stand on it.
+local AWNINGS: { [number]: MeshKit.ModelData } = { [12] = Meshes.ShopAwning12, [14] = Meshes.ShopAwning14 }
 function Props.awning(parent: Instance, base: CFrame, width: number, colorA: Color3?, colorB: Color3?): Model
 	local m = Build.model(parent, "Awning")
-	local stripes = math.max(1, math.floor(width / 2))
-	local stripe = width / stripes
+	local model = AWNINGS[width]
+	assert(model, `no sculpted awning {width} wide`)
 	local depth, drop = 4.2, 1.8
-	for i = 0, stripes - 1 do
-		local x = -width / 2 + stripe / 2 + i * stripe
-		local colour = if i % 2 == 0 then (colorA or C.Red) else (colorB or C.White)
-		wedge(
-			m,
-			"Stripe",
-			Vector3.new(stripe, drop, depth),
-			base * CFrame.new(x, -drop / 2, -depth / 2),
-			colour
-		)
-		box(
-			m,
-			"Valance",
-			Vector3.new(stripe, 0.9, 0.12),
-			base * CFrame.new(x, -drop - 0.4, -depth),
-			colour,
-			DECOR
-		)
-	end
-	box(m, "Rail", Vector3.new(width, 0.25, 0.25), base * CFrame.new(0, 0.1, -0.15), C.Charcoal, DECOR)
+	wedge(
+		m,
+		"Canvas",
+		Vector3.new(width, drop, depth),
+		base * CFrame.new(0, -drop / 2, -depth / 2),
+		C.Red,
+		HIDDEN
+	)
+	MeshKit.place(m, model, base, { colors = { StripeA = colorA or C.Red, StripeB = colorB or C.White } })
 	return m
 end
 
--- Rolled-up fire shutter above a doorway (it slams shut during the Escape, later).
--- `base` sits on the wall surface at the top centre of the doorway, facing out (-Z).
+-- Rolled-up fire shutter above a doorway (it slams shut during the Escape, later): a red housing
+-- with a hazard band and guide channels down both sides of the doorway to the floor.
+-- `base` sits on the wall surface 0.7 above the top centre of the doorway, facing out (-Z).
 function Props.fireShutter(parent: Instance, base: CFrame, width: number): Model
 	local m = Build.model(parent, "FireShutter")
-	box(m, "Housing", Vector3.new(width + 1.2, 1.6, 1.2), base * CFrame.new(0, 1.3, -0.6), C.RedDark)
-	box(m, "Lip", Vector3.new(width + 1.4, 0.25, 1.4), base * CFrame.new(0, 0.45, -0.7), C.Charcoal, DECOR)
-	for i = 0, math.floor(width / 1.4) do
-		box(
-			m,
-			"Hazard",
-			Vector3.new(0.6, 1.4, 0.06),
-			base * CFrame.new(-width / 2 + 0.2 + i * 1.4, 1.3, -1.22) * CFrame.Angles(0, 0, math.rad(35)),
-			C.Stripe,
-			DECOR
-		)
-	end
+	box(m, "Housing", Vector3.new(width + 1.2, 1.6, 1.2), base * CFrame.new(0, 1.3, -0.6), C.RedDark, HIDDEN)
+	MeshKit.place(m, Meshes.ShutterHousing, base, { stretch = Vector3.new((width + 1.2) / 11.2, 1, 1) })
+	Exhibits.writeOn(m, Meshes.ShutterHousing, "Label", base, "FIRE SHUTTER - KEEP CLEAR", {
+		color = C.Black,
+		font = Enum.Font.GothamBold,
+	})
+	-- the guides run from the floor up to the housing
+	local drop = base.Position.Y - Layout.FLOOR
 	for _, side in { -1, 1 } do
-		box(
+		MeshKit.place(
 			m,
-			"Guide",
-			Vector3.new(0.4, 0.4, 0.5),
-			base * CFrame.new(side * (width / 2 + 0.3), 0.3, -0.25),
-			C.Charcoal,
-			DECOR
+			if side < 0 then Meshes.ShutterGuideL else Meshes.ShutterGuideR,
+			base * CFrame.new(side * width / 2, -drop, 0),
+			{ stretch = Vector3.new(1, drop + 0.5, 1), shadows = false }
 		)
 	end
 	return m

@@ -4,8 +4,19 @@
 
 local World = script.Parent.Parent
 local Build = require(World.Build)
+local Exhibits = require(World.ExhibitProps)
 local Layout = require(World.Layout)
+local MeshKit = require(World.MeshKit)
 local Props = require(World.Props)
+
+-- the shop's face on the loading dock (tools/sculpt/props_facade.py)
+local Meshes = {
+	GlassDoorLeaf = require(World.Meshes.GlassDoorLeaf) :: MeshKit.ModelData,
+	GlassDoorLeafMirror = require(World.Meshes.GlassDoorLeafMirror) :: MeshKit.ModelData,
+	GiftShopSign = require(World.Meshes.GiftShopSign) :: MeshKit.ModelData,
+}
+-- an invisible stand-in that players bump into, under a sculpted model
+local HIDDEN = { Transparency = 1, CastShadow = false, CanQuery = false, CanTouch = false }
 
 local C = Build.Palette
 local box, wedge, cyl, post = Build.box, Build.wedge, Build.cylinder, Build.post
@@ -302,21 +313,10 @@ function GiftShop.build(parent: Instance)
 	-- Facade: glass doors swung open, lit shop windows, awnings, signs
 	local facade = Build.model(shop, "Facade")
 	for _, side in { -1, 1 } do
-		local leaf = CFrame.new(side * 7.6, F + 4.8, 10.75)
-		box(facade, "DoorLeaf", Vector3.new(4.4, 9.4, 0.3), leaf, C.WoodDark)
-		box(facade, "DoorGlass", Vector3.new(3.4, 7.6, 0.34), leaf * CFrame.new(0, 0.4, 0), C.Glass, {
-			decor = true,
-			Material = Enum.Material.Glass,
-			Transparency = 0.3,
-		})
-		box(
-			facade,
-			"DoorHandle",
-			Vector3.new(0.2, 1.4, 0.3),
-			leaf * CFrame.new(-side * 1.7, -0.5, 0.25),
-			C.Brass,
-			DECOR
-		)
+		-- folded back flat against the front, push bars toward the doorway
+		local leaf = CFrame.new(side * 7.6, F + 4.8, 10.75) * FACE_SOUTH
+		box(facade, "DoorLeaf", Vector3.new(4.4, 9.4, 0.3), leaf, C.WoodDark, HIDDEN)
+		MeshKit.place(facade, if side < 0 then Meshes.GlassDoorLeafMirror else Meshes.GlassDoorLeaf, leaf)
 	end
 	for _, x in { -18, 18 } do
 		Props.window(facade, CFrame.new(x, F + 6.8, 10.5) * FACE_SOUTH, 10, 6.5, true)
@@ -324,9 +324,12 @@ function GiftShop.build(parent: Instance)
 		Props.awning(facade, CFrame.new(x, F + 12.2, 10.5) * FACE_SOUTH, 12)
 	end
 	Props.awning(facade, CFrame.new(0, F + 12.6, 10.5) * FACE_SOUTH, 14)
-	local shopSign = box(facade, "ShopSign", Vector3.new(11, 2, 0.4), CFrame.new(0, F + 14.3, 10.8), C.Navy)
-	box(facade, "ShopSignTrim", Vector3.new(11.6, 2.6, 0.3), CFrame.new(0, F + 14.3, 10.65), C.Cheese, DECOR)
-	Build.text(shopSign, Enum.NormalId.Back, "GIFT SHOP", { color = C.Cheese })
+	local shopSign = CFrame.new(0, F + 14.3, 10.5) * FACE_SOUTH
+	MeshKit.place(facade, Meshes.GiftShopSign, shopSign)
+	Exhibits.writeOn(facade, Meshes.GiftShopSign, "Sign", shopSign, "GIFT SHOP", {
+		color = C.Cheese,
+		font = Enum.Font.GothamBlack,
+	})
 	Props.wallSign(
 		facade,
 		CFrame.new(-24, F + 3.4, 10.5) * FACE_SOUTH,

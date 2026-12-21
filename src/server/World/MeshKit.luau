@@ -222,6 +222,9 @@ end
 export type Options = {
 	-- grows or shrinks the whole model evenly
 	scale: number?,
+	-- stretches the model along its own axes (for runs of moulding cut to length); fine for
+	-- small changes, since the meshes keep their shading
+	stretch: Vector3?,
 	-- new colours for some parts, by part name
 	colors: { [string]: Color3 }?,
 	-- false: cast no shadows (for small things that come in dozens)
@@ -233,12 +236,13 @@ export type Options = {
 -- fail are left out, with one warning.
 function MeshKit.build(parent: Instance, model: ModelData, base: CFrame, options: Options?): { MeshPart }
 	local scale = if options and options.scale then options.scale else 1
+	local stretch = (if options and options.stretch then options.stretch else Vector3.one) * scale
 	local colors = if options then options.colors else nil
 	local made = {}
 	for _, t in templatesFor(model) do
 		local part = t.part:Clone()
-		if scale ~= 1 then
-			part.Size = t.part.Size * scale
+		if stretch ~= Vector3.one then
+			part.Size = t.part.Size * stretch
 		end
 		local tint = colors and colors[part.Name]
 		if tint then
@@ -247,7 +251,7 @@ function MeshKit.build(parent: Instance, model: ModelData, base: CFrame, options
 		if options and options.shadows == false then
 			part.CastShadow = false
 		end
-		part.CFrame = base * CFrame.new(t.centre * scale)
+		part.CFrame = base * CFrame.new(t.centre * stretch)
 		part.Parent = parent
 		table.insert(made, part)
 	end
