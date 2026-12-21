@@ -39,6 +39,11 @@ local Meshes = {
 	Crate = require(script.Parent.Meshes.Crate) :: MeshKit.ModelData,
 	Pallet = require(script.Parent.Meshes.Pallet) :: MeshKit.ModelData,
 	PottedPlant = require(script.Parent.Meshes.PottedPlant) :: MeshKit.ModelData,
+	TreeA = require(script.Parent.Meshes.TreeA) :: MeshKit.ModelData,
+	TreeB = require(script.Parent.Meshes.TreeB) :: MeshKit.ModelData,
+	TreeC = require(script.Parent.Meshes.TreeC) :: MeshKit.ModelData,
+	Bush = require(script.Parent.Meshes.Bush) :: MeshKit.ModelData,
+	BushFlowers = require(script.Parent.Meshes.BushFlowers) :: MeshKit.ModelData,
 }
 
 local C = Build.Palette
@@ -564,44 +569,28 @@ function Props.lampPost(parent: Instance, base: CFrame): Model
 	return m
 end
 
+-- A round cartoon tree, 13 to 17 tall: one of three sculpted trees, sized and turned by `seed`.
 function Props.tree(parent: Instance, base: CFrame, seed: number): Model
 	local m = Build.model(parent, "Tree")
 	local rng = Random.new(seed)
-	local height = rng:NextNumber(7, 10)
-	post(m, "Trunk", height, 1.5, base, C.Bark)
-	local greens = { C.Leaf, C.LeafDark, C.LeafLight }
-	local top = base * CFrame.new(0, height, 0)
-	ball(m, "Canopy", rng:NextNumber(8, 9.5), top * CFrame.new(0, 1.5, 0), greens[1])
-	for i = 1, 4 do
-		local angle = math.rad(i * 90 + rng:NextNumber(-25, 25))
-		local offset = Vector3.new(math.cos(angle) * 3, rng:NextNumber(-0.5, 1.5), math.sin(angle) * 3)
-		ball(
-			m,
-			"Canopy",
-			rng:NextNumber(5, 6.5),
-			top * CFrame.new(offset),
-			greens[rng:NextInteger(1, 3)],
-			DECOR
-		)
-	end
-	ball(m, "CanopyTop", rng:NextNumber(5, 6), top * CFrame.new(0, 5, 0), C.LeafLight, DECOR)
+	local scale = rng:NextNumber(1.25, 1.55)
+	local trees = { Meshes.TreeA, Meshes.TreeB, Meshes.TreeC }
+	post(m, "Trunk", 5.5 * scale, 1.1 * scale, base, C.Bark, HIDDEN)
+	MeshKit.place(
+		m,
+		trees[seed % 3 + 1],
+		base * CFrame.Angles(0, rng:NextNumber(0, 2 * math.pi), 0),
+		{ scale = scale }
+	)
 	return m
 end
 
+-- A low leafy bush about 5 long, in flower for even seeds.
 function Props.bush(parent: Instance, base: CFrame, seed: number): Model
 	local m = Build.model(parent, "Bush")
-	local rng = Random.new(seed)
-	for i = 1, 3 do
-		local d = rng:NextNumber(2.6, 3.8)
-		ball(
-			m,
-			"Leaves",
-			d,
-			base * CFrame.new((i - 2) * 1.6, d * 0.35, rng:NextNumber(-0.4, 0.4)),
-			if i == 2 then C.LeafDark else C.Leaf,
-			if i == 2 then nil else DECOR
-		)
-	end
+	box(m, "Leaves", Vector3.new(4.6, 2.2, 2.4), at(base, 0, 1.1, 0), C.Leaf, HIDDEN)
+	local turned = if seed % 3 == 0 then base * CFrame.Angles(0, math.pi, 0) else base
+	MeshKit.place(m, if seed % 2 == 0 then Meshes.BushFlowers else Meshes.Bush, turned)
 	return m
 end
 

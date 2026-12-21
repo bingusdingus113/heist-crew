@@ -21,6 +21,15 @@ local Meshes = {
 	Mailbox = require(script.Parent.Meshes.Mailbox) :: MeshKit.ModelData,
 	BusShelter = require(script.Parent.Meshes.BusShelter) :: MeshKit.ModelData,
 	PoliceCar = require(script.Parent.Meshes.PoliceCar) :: MeshKit.ModelData,
+	Fountain = require(script.Parent.Meshes.Fountain) :: MeshKit.ModelData,
+	Pigeon = require(script.Parent.Meshes.Pigeon) :: MeshKit.ModelData,
+	PigeonPeck = require(script.Parent.Meshes.PigeonPeck) :: MeshKit.ModelData,
+	SleepingCat = require(script.Parent.Meshes.SleepingCat) :: MeshKit.ModelData,
+	TicketBooth = require(script.Parent.Meshes.TicketBooth) :: MeshKit.ModelData,
+	NoticeBoard = require(script.Parent.Meshes.NoticeBoard) :: MeshKit.ModelData,
+	Planter14 = require(script.Parent.Meshes.Planter14) :: MeshKit.ModelData,
+	Planter18 = require(script.Parent.Meshes.Planter18) :: MeshKit.ModelData,
+	PedimentCheese = require(script.Parent.Meshes.PedimentCheese) :: MeshKit.ModelData,
 }
 
 local C = Build.Palette
@@ -95,31 +104,13 @@ local function bin(parent: Instance, base: CFrame, colour: Color3)
 	return m
 end
 
-local function planter(parent: Instance, base: CFrame, length: number, seed: number)
+-- A stone planter, 14 or 18 long, with a clipped hedge in flower. `turned` swaps it end for
+-- end, so two planters of one length don't look alike.
+local function planter(parent: Instance, base: CFrame, length: number, turned: boolean?)
 	local m = Build.model(parent, "Planter")
-	local rng = Random.new(seed)
-	box(m, "Box", Vector3.new(length, 1.8, 2.6), base * CFrame.new(0, 0.9, 0), STONE_DARK)
-	box(m, "Soil", Vector3.new(length - 0.4, 0.1, 2.2), base * CFrame.new(0, 1.82, 0), C.Bark, DECOR)
-	local x = -length / 2 + 0.8
-	while x < length / 2 - 0.6 do
-		ball(
-			m,
-			"Leaves",
-			rng:NextNumber(1, 1.4),
-			base * CFrame.new(x, 2.3, rng:NextNumber(-0.4, 0.4)),
-			C.Leaf,
-			DECOR
-		)
-		ball(
-			m,
-			"Flower",
-			0.45,
-			base * CFrame.new(x + 0.2, 2.9, rng:NextNumber(-0.5, 0.5)),
-			({ C.Pink, C.Cheese, C.Red, C.White })[rng:NextInteger(1, 4)],
-			DECOR
-		)
-		x += rng:NextNumber(0.9, 1.3)
-	end
+	box(m, "Box", Vector3.new(length + 0.2, 1.8, 2.8), base * CFrame.new(0, 0.9, 0), STONE_DARK, HIDDEN)
+	local data = if length >= 16 then Meshes.Planter18 else Meshes.Planter14
+	MeshKit.place(m, data, if turned then base * yaw(180) else base)
 	return m
 end
 
@@ -193,43 +184,17 @@ end
 
 local function fountain(parent: Instance, centre: CFrame)
 	local m = Build.model(parent, "Fountain")
-	-- the pool: a ring of stone segments round a sunken basin, so the water shows
+	-- invisible stand-ins: the pool wall as a ring of blocks, the pool floor, the column and bowl
 	local segments = 20
 	for i = 0, segments - 1 do
 		local around = centre * CFrame.Angles(0, i * 2 * math.pi / segments, 0)
-		box(m, "Rim", Vector3.new(2.1, 1.6, 0.7), around * CFrame.new(0, 0.8, -6.15), STONE, {
-			Material = Enum.Material.Limestone,
-		})
-		box(m, "RimTop", Vector3.new(2.22, 0.3, 1.0), around * CFrame.new(0, 1.65, -6.2), STONE_DARK, DECOR)
+		box(m, "Rim", Vector3.new(2.2, 1.7, 0.9), around * CFrame.new(0, 0.85, -6.25), STONE, HIDDEN)
 	end
-	post(m, "Basin", 0.25, 11.8, centre * CFrame.new(0, 0.02, 0), Color3.fromRGB(56, 92, 112))
-	post(m, "Water", 0.1, 11.8, centre * CFrame.new(0, 1.15, 0), Color3.fromRGB(90, 170, 210), {
-		decor = true,
-		Material = Enum.Material.Glass,
-		Transparency = 0.35,
-		Reflectance = 0.25,
-	})
-	post(m, "Column", 4.5, 1.4, centre, STONE)
-	post(m, "Bowl", 0.8, 4.4, centre * CFrame.new(0, 4.3, 0), STONE)
-	post(m, "BowlWater", 0.1, 4, centre * CFrame.new(0, 5.05, 0), Color3.fromRGB(90, 170, 210), {
-		decor = true,
-		Material = Enum.Material.Glass,
-		Transparency = 0.3,
-	})
-	-- a golden cheese wedge on top
-	local wedgeTop = centre * CFrame.new(0, 6.4, 0) * yaw(30)
-	wedge(m, "GoldenCheese", Vector3.new(1.6, 2.2, 3), wedgeTop, Exhibits.Colors.Gold, { Reflectance = 0.25 })
-	-- holes: flat discs on the wedge's triangular sides
-	for _, p in
-		{
-			Vector3.new(0.81, -0.3, 0.6),
-			Vector3.new(-0.81, 0.2, 0.9),
-			Vector3.new(0.81, 0.5, 1.2),
-			Vector3.new(-0.81, -0.6, -0.4),
-		}
-	do
-		cyl(m, "Hole", 0.06, 0.5, wedgeTop * CFrame.new(p), Color3.fromRGB(170, 128, 40), DECOR)
-	end
+	post(m, "Basin", 0.34, 11.6, centre, STONE_DARK, HIDDEN)
+	post(m, "Column", 4.5, 1.6, centre, STONE, HIDDEN)
+	post(m, "Bowl", 1.5, 4.9, centre * CFrame.new(0, 3.5, 0), STONE, HIDDEN)
+	MeshKit.place(m, Meshes.Fountain, centre)
+	-- spray thrown up off the golden cheese
 	local spout = box(m, "Spout", Vector3.new(0.4, 0.4, 0.4), centre * CFrame.new(0, 7.8, 0), C.Sky, {
 		decor = true,
 		Transparency = 1,
@@ -261,106 +226,46 @@ local function fountain(parent: Instance, centre: CFrame)
 	return m
 end
 
--- A plump town pigeon. Faces -Z.
-local function pigeon(parent: Instance, base: CFrame)
+-- A plump town pigeon, pecking at the ground when `peck`. Faces -Z.
+local function pigeon(parent: Instance, base: CFrame, peck: boolean?)
 	local m = Build.model(parent, "Pigeon")
-	local grey = Color3.fromRGB(128, 132, 146)
-	ball(m, "Body", 0.75, base * CFrame.new(0, 0.42, 0.05), grey, DECOR)
-	ball(m, "Neck", 0.46, base * CFrame.new(0, 0.7, -0.22), Color3.fromRGB(96, 124, 120), DECOR)
-	ball(m, "Head", 0.4, base * CFrame.new(0, 0.92, -0.32), grey:Lerp(C.Black, 0.15), DECOR)
-	box(m, "Beak", Vector3.new(0.08, 0.08, 0.2), base * CFrame.new(0, 0.9, -0.56), C.Charcoal, DECOR)
-	box(
-		m,
-		"Tail",
-		Vector3.new(0.34, 0.08, 0.5),
-		base * CFrame.new(0, 0.42, 0.55) * CFrame.Angles(math.rad(15), 0, 0),
-		grey:Lerp(C.Black, 0.3),
-		DECOR
-	)
-	for _, side in { -1, 1 } do
-		box(
-			m,
-			"Wing",
-			Vector3.new(0.06, 0.4, 0.6),
-			base * CFrame.new(side * 0.36, 0.48, 0.12),
-			grey:Lerp(C.Black, 0.2),
-			DECOR
-		)
-		post(m, "Leg", 0.12, 0.06, base * CFrame.new(side * 0.12, 0, 0), C.Orange, DECOR)
-	end
+	MeshKit.place(m, if peck then Meshes.PigeonPeck else Meshes.Pigeon, base)
 	return m
 end
 
--- A ginger cat asleep in a loaf. Faces -Z.
+-- A ginger cat asleep in a loaf, dreaming. Faces -Z.
 local function sleepingCat(parent: Instance, base: CFrame)
 	local m = Build.model(parent, "SleepingCat")
-	local fur = Color3.fromRGB(226, 140, 62)
-	ball(m, "Body", 1.25, base * CFrame.new(0, 0.5, 0.1), fur, DECOR)
-	ball(m, "Haunch", 1.05, base * CFrame.new(0, 0.45, 0.72), fur, DECOR)
-	ball(m, "Head", 0.82, base * CFrame.new(0.05, 0.55, -0.62), fur, DECOR)
-	for _, side in { -1, 1 } do
-		box(
-			m,
-			"Ear",
-			Vector3.new(0.26, 0.26, 0.08),
-			base * CFrame.new(0.05 + side * 0.22, 0.92, -0.62) * CFrame.Angles(0, 0, math.rad(45)),
-			fur,
-			DECOR
-		)
-		box(
-			m,
-			"ClosedEye",
-			Vector3.new(0.18, 0.04, 0.05),
-			base * CFrame.new(0.05 + side * 0.17, 0.6, -1.0),
-			C.Black,
-			DECOR
-		)
-	end
-	ball(m, "Nose", 0.12, base * CFrame.new(0.05, 0.48, -1.02), C.Pink, DECOR)
-	for _, spot in { Vector3.new(0.1, 0.98, 0.15), Vector3.new(-0.15, 0.85, 0.75) } do
-		ball(m, "Patch", 0.45, base * CFrame.new(spot), Color3.fromRGB(176, 96, 40), DECOR)
-	end
-	cyl(
-		m,
-		"Tail",
-		1.5,
-		0.24,
-		base * CFrame.new(0.58, 0.14, 0.25) * Build.ALONG_Z,
-		Color3.fromRGB(196, 112, 48),
-		DECOR
-	)
+	MeshKit.place(m, Meshes.SleepingCat, base)
+	Exhibits.writeOn(m, Meshes.SleepingCat, "Zzz", base, "z Z z", { color = C.White })
 	return m
 end
 
+-- The plaza's carnival ticket booth, shut for the night: marquee, shutter, CLOSED card, prices.
 local function ticketBooth(parent: Instance, base: CFrame)
 	local m = Build.model(parent, "TicketBooth")
-	box(m, "Body", Vector3.new(6, 6.5, 5), base * CFrame.new(0, 3.25, 0), C.Teal)
-	box(m, "Roof", Vector3.new(7.4, 0.8, 6.4), base * CFrame.new(0, 6.9, 0), C.TealDark)
-	box(m, "Counter", Vector3.new(4.6, 0.3, 1), base * CFrame.new(0, 3.2, -2.9), C.WoodLight, DECOR)
-	box(m, "Shutter", Vector3.new(4.4, 2.6, 0.1), base * CFrame.new(0, 4.6, -2.53), C.Steel, DECOR)
-	for i = 0, 6 do
-		box(
-			m,
-			"ShutterLine",
-			Vector3.new(4.4, 0.06, 0.05),
-			base * CFrame.new(0, 3.5 + i * 0.36, -2.6),
-			C.Charcoal,
-			DECOR
-		)
-	end
-	local sign = box(m, "Sign", Vector3.new(5, 1.2, 0.3), base * CFrame.new(0, 8, -2.6), C.Cheese)
-	Build.text(sign, Enum.NormalId.Front, "TICKETS", { color = C.Navy })
-	local closed =
-		box(m, "Closed", Vector3.new(2.4, 0.9, 0.05), base * CFrame.new(0, 4.6, -2.62), C.White, DECOR)
-	Build.text(closed, Enum.NormalId.Front, "CLOSED", { color = C.Red, font = Enum.Font.GothamBlack })
-	local price =
-		box(m, "Prices", Vector3.new(1.6, 2.2, 0.05), base * CFrame.new(2.2, 1.6, -2.53), C.Cream, DECOR)
-	Build.text(
-		price,
-		Enum.NormalId.Front,
+	local data = Meshes.TicketBooth
+	box(m, "Body", Vector3.new(6.6, 6.4, 5.6), base * CFrame.new(0, 3.2, 0), C.Teal, HIDDEN)
+	box(m, "Roof", Vector3.new(7.5, 1.9, 6.5), base * CFrame.new(0, 7.4, 0), C.TealDark, HIDDEN)
+	box(m, "Counter", Vector3.new(5, 0.3, 1), base * CFrame.new(0, 3.3, -2.9), C.WoodLight, HIDDEN)
+	MeshKit.place(m, data, base)
+	Exhibits.writeOn(m, data, "Sign", base, "TICKETS", { color = C.RedDark })
+	Exhibits.writeOn(m, data, "Closed", base, "CLOSED", { color = C.Red, font = Enum.Font.GothamBlack })
+	Exhibits.writeOn(
+		m,
+		data,
+		"Prices",
+		base,
 		"ADULT $5\nKIDS $2\nMICE FREE",
-		{ color = C.Black, font = Enum.Font.GothamBold }
+		{ color = C.Cream, font = Enum.Font.PermanentMarker }
 	)
+	-- the marquee bulbs throw a little warm light on the plaza
+	local glow =
+		box(m, "MarqueeGlow", Vector3.new(0.2, 0.2, 0.2), base * CFrame.new(0, 7.6, -3.8), C.WarmLight, {
+			decor = true,
+			Transparency = 1,
+		})
+	Build.pointLight(glow, Color3.fromRGB(255, 214, 160), 12, 0.7)
 	return m
 end
 
@@ -784,10 +689,7 @@ local function portico(parent: Instance)
 		)
 	end
 	-- a big cheese wedge in the pediment
-	local emblem = CFrame.new(cx, entTop + 3, front + 0.2) * yaw(90)
-	wedge(m, "PedimentCheese", Vector3.new(0.8, 3.6, 6), emblem, C.Cheese, { Reflectance = 0.1 })
-	ball(m, "PedimentHole", 1, emblem * CFrame.new(0.3, -0.6, 0.8), C.Rind, DECOR)
-	ball(m, "PedimentHole", 0.7, emblem * CFrame.new(0.3, 0.4, 1.8), C.Rind, DECOR)
+	MeshKit.place(m, Meshes.PedimentCheese, CFrame.new(cx, entTop + 1.2, front + 0.2) * yaw(-90))
 	-- uplights at the column bases
 	for i = -2.5, 2.5, 1 do
 		local base = CFrame.new(cx + i * 6.4, podium, front + 0.6)
@@ -822,20 +724,20 @@ local function plaza(parent: Instance)
 		C.Cheese,
 		DECOR
 	)
-	pigeon(m, CFrame.new(94.4, F, 41.4) * yaw(-40))
-	pigeon(m, CFrame.new(96.3, F, 43) * yaw(150))
+	pigeon(m, CFrame.new(94.4, F, 41.4) * yaw(-40), true)
+	pigeon(m, CFrame.new(96.3, F, 43) * yaw(150), true)
 	pigeon(m, CFrame.new(108.6, F, 26.8) * yaw(120))
-	pigeon(m, CFrame.new(95.8, F + 1.8, 34) * yaw(90))
+	pigeon(m, CFrame.new(95.8, F + 1.7, 34) * yaw(90))
 	for _, spec in { { x = 91, face = FACE_EAST }, { x = 113, face = FACE_WEST } } do
 		bench(m, CFrame.new(spec.x, F, 34) * spec.face)
 	end
 	for _, x in { 80, 124 } do
 		plazaLamp(m, CFrame.new(x, F, 30))
 	end
-	ticketBooth(m, CFrame.new(135, F, 32) * yaw(-20))
-	planter(m, CFrame.new(76, F, 13.5), 14, 1)
-	planter(m, CFrame.new(128, F, 13.5), 14, 2)
-	planter(m, CFrame.new(147, F, 26) * yaw(90), 18, 3)
+	ticketBooth(m, CFrame.new(135, F, 32) * yaw(110)) -- facing the fountain and the street
+	planter(m, CFrame.new(76, F, 13.5), 14)
+	planter(m, CFrame.new(128, F, 13.5), 14, true)
+	planter(m, CFrame.new(147, F, 26) * yaw(90), 18)
 	-- the plaza's east edge: railings looking over at the diner
 	railing(m, 152.5, 10, Layout.Street.frontNorth - 0.2)
 	bin(m, CFrame.new(118, F, 43), C.Navy)
@@ -851,21 +753,26 @@ local function plaza(parent: Instance)
 			C.Cheese
 		)
 	end
-	-- a poster board for the Grand Gouda, read by anyone walking over from the street or the dock
+	-- a notice board for the Grand Gouda, read by anyone walking over from the street or the dock
 	local board = CFrame.new(70, F, 40) * yaw(155)
-	for _, x in { -2.4, 2.4 } do
-		post(m, "BoardLeg", 5, 0.4, board * CFrame.new(x, 0, 0), C.Charcoal)
+	for _, x in { -3.42, 3.42 } do
+		post(m, "BoardPost", 9, 0.5, board * CFrame.new(x, 0, 0), C.Charcoal, HIDDEN)
 	end
-	local poster = box(m, "PosterBoard", Vector3.new(6, 4, 0.3), board * CFrame.new(0, 6.4, 0), C.Navy)
-	Build.text(
-		poster,
-		Enum.NormalId.Front,
+	box(m, "Board", Vector3.new(6.6, 4.6, 0.4), board * CFrame.new(0, 6.4, 0), C.Navy, HIDDEN)
+	MeshKit.place(m, Meshes.NoticeBoard, board)
+	Exhibits.writeOn(
+		m,
+		Meshes.NoticeBoard,
+		"Front",
+		board,
 		"🧀 THE GRAND GOUDA 🧀\nOne night only!\nDo NOT steal.",
 		{ color = C.Cheese }
 	)
-	Build.text(
-		poster,
-		Enum.NormalId.Back,
+	Exhibits.writeOn(
+		m,
+		Meshes.NoticeBoard,
+		"Back",
+		board,
 		"THE BIG CHEESE MUSEUM\nOpen 9 till 5\n(closed at night, obviously)",
 		{ color = C.Cream }
 	)
