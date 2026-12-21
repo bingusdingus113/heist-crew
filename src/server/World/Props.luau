@@ -666,6 +666,26 @@ function Props.plant(parent: Instance, base: CFrame): Model
 	return m
 end
 
+-- A cartoon mouse hole in a skirting board, with a sign for the neighbours. `base` sits on the
+-- board's face at floor level, facing out into the room (-Z). The hole's lower half is under the floor.
+function Props.mouseHole(parent: Instance, base: CFrame, withMouse: boolean?): Model
+	local m = Build.model(parent, "MouseHole")
+	cyl(m, "Hole", 0.04, 1.3, base * ALONG_Z, C.Black, DECOR)
+	local sign = box(m, "Sign", Vector3.new(0.8, 0.3, 0.04), base * CFrame.new(0, 1.05, 0.08), C.Ivory, DECOR)
+	Build.text(sign, Enum.NormalId.Front, "NO CATS", { color = C.RedDark, font = Enum.Font.GothamBlack })
+	if withMouse then
+		local grey = Color3.fromRGB(150, 150, 160)
+		local head = base * CFrame.new(0.12, 0.17, -0.16)
+		ball(m, "MouseHead", 0.34, head, grey, DECOR)
+		for _, side in { -1, 1 } do
+			ball(m, "MouseEar", 0.18, head * CFrame.new(side * 0.15, 0.15, 0.04), C.Pink, DECOR)
+			ball(m, "MouseEye", 0.06, head * CFrame.new(side * 0.07, 0.05, -0.15), C.Black, DECOR)
+		end
+		ball(m, "MouseNose", 0.07, head * CFrame.new(0, -0.02, -0.19), C.Pink, DECOR)
+	end
+	return m
+end
+
 -- Wall lamp. `base` sits on the wall surface, facing out into the room (-Z).
 function Props.sconce(parent: Instance, base: CFrame): Model
 	local m = Build.model(parent, "Sconce")

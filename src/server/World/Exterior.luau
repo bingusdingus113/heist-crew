@@ -191,10 +191,17 @@ end
 
 local function fountain(parent: Instance, centre: CFrame)
 	local m = Build.model(parent, "Fountain")
-	post(m, "Rim", 1.6, 13, centre, STONE, { Material = Enum.Material.Limestone })
-	post(m, "RimTop", 0.3, 13.4, centre * CFrame.new(0, 1.5, 0), STONE_DARK, DECOR)
-	post(m, "Basin", 1.5, 12, centre * CFrame.new(0, 0.12, 0), Color3.fromRGB(70, 110, 130))
-	post(m, "Water", 0.1, 11.9, centre * CFrame.new(0, 1.2, 0), Color3.fromRGB(90, 170, 210), {
+	-- the pool: a ring of stone segments round a sunken basin, so the water shows
+	local segments = 20
+	for i = 0, segments - 1 do
+		local around = centre * CFrame.Angles(0, i * 2 * math.pi / segments, 0)
+		box(m, "Rim", Vector3.new(2.1, 1.6, 0.7), around * CFrame.new(0, 0.8, -6.15), STONE, {
+			Material = Enum.Material.Limestone,
+		})
+		box(m, "RimTop", Vector3.new(2.22, 0.3, 1.0), around * CFrame.new(0, 1.65, -6.2), STONE_DARK, DECOR)
+	end
+	post(m, "Basin", 0.25, 11.8, centre * CFrame.new(0, 0.02, 0), Color3.fromRGB(56, 92, 112))
+	post(m, "Water", 0.1, 11.8, centre * CFrame.new(0, 1.15, 0), Color3.fromRGB(90, 170, 210), {
 		decor = true,
 		Material = Enum.Material.Glass,
 		Transparency = 0.35,
@@ -210,8 +217,16 @@ local function fountain(parent: Instance, centre: CFrame)
 	-- a golden cheese wedge on top
 	local wedgeTop = centre * CFrame.new(0, 6.4, 0) * yaw(30)
 	wedge(m, "GoldenCheese", Vector3.new(1.6, 2.2, 3), wedgeTop, Exhibits.Colors.Gold, { Reflectance = 0.25 })
-	for _, p in { Vector3.new(0.82, -0.3, 0.6), Vector3.new(-0.82, 0.2, 0.9), Vector3.new(0.82, 0.5, 1.2) } do
-		ball(m, "Hole", 0.5, wedgeTop * CFrame.new(p), Color3.fromRGB(180, 140, 50), DECOR)
+	-- holes: flat discs on the wedge's triangular sides
+	for _, p in
+		{
+			Vector3.new(0.81, -0.3, 0.6),
+			Vector3.new(-0.81, 0.2, 0.9),
+			Vector3.new(0.81, 0.5, 1.2),
+			Vector3.new(-0.81, -0.6, -0.4),
+		}
+	do
+		cyl(m, "Hole", 0.06, 0.5, wedgeTop * CFrame.new(p), Color3.fromRGB(170, 128, 40), DECOR)
 	end
 	local spout = box(m, "Spout", Vector3.new(0.4, 0.4, 0.4), centre * CFrame.new(0, 7.8, 0), C.Sky, {
 		decor = true,
@@ -241,6 +256,77 @@ local function fountain(parent: Instance, centre: CFrame)
 		{ decor = true, Transparency = 1 }
 	)
 	Build.pointLight(glow, Color3.fromRGB(120, 190, 255), 12, 0.8)
+	return m
+end
+
+-- A plump town pigeon. Faces -Z.
+local function pigeon(parent: Instance, base: CFrame)
+	local m = Build.model(parent, "Pigeon")
+	local grey = Color3.fromRGB(128, 132, 146)
+	ball(m, "Body", 0.75, base * CFrame.new(0, 0.42, 0.05), grey, DECOR)
+	ball(m, "Neck", 0.46, base * CFrame.new(0, 0.7, -0.22), Color3.fromRGB(96, 124, 120), DECOR)
+	ball(m, "Head", 0.4, base * CFrame.new(0, 0.92, -0.32), grey:Lerp(C.Black, 0.15), DECOR)
+	box(m, "Beak", Vector3.new(0.08, 0.08, 0.2), base * CFrame.new(0, 0.9, -0.56), C.Charcoal, DECOR)
+	box(
+		m,
+		"Tail",
+		Vector3.new(0.34, 0.08, 0.5),
+		base * CFrame.new(0, 0.42, 0.55) * CFrame.Angles(math.rad(15), 0, 0),
+		grey:Lerp(C.Black, 0.3),
+		DECOR
+	)
+	for _, side in { -1, 1 } do
+		box(
+			m,
+			"Wing",
+			Vector3.new(0.06, 0.4, 0.6),
+			base * CFrame.new(side * 0.36, 0.48, 0.12),
+			grey:Lerp(C.Black, 0.2),
+			DECOR
+		)
+		post(m, "Leg", 0.12, 0.06, base * CFrame.new(side * 0.12, 0, 0), C.Orange, DECOR)
+	end
+	return m
+end
+
+-- A ginger cat asleep in a loaf. Faces -Z.
+local function sleepingCat(parent: Instance, base: CFrame)
+	local m = Build.model(parent, "SleepingCat")
+	local fur = Color3.fromRGB(226, 140, 62)
+	ball(m, "Body", 1.25, base * CFrame.new(0, 0.5, 0.1), fur, DECOR)
+	ball(m, "Haunch", 1.05, base * CFrame.new(0, 0.45, 0.72), fur, DECOR)
+	ball(m, "Head", 0.82, base * CFrame.new(0.05, 0.55, -0.62), fur, DECOR)
+	for _, side in { -1, 1 } do
+		box(
+			m,
+			"Ear",
+			Vector3.new(0.26, 0.26, 0.08),
+			base * CFrame.new(0.05 + side * 0.22, 0.92, -0.62) * CFrame.Angles(0, 0, math.rad(45)),
+			fur,
+			DECOR
+		)
+		box(
+			m,
+			"ClosedEye",
+			Vector3.new(0.18, 0.04, 0.05),
+			base * CFrame.new(0.05 + side * 0.17, 0.6, -1.0),
+			C.Black,
+			DECOR
+		)
+	end
+	ball(m, "Nose", 0.12, base * CFrame.new(0.05, 0.48, -1.02), C.Pink, DECOR)
+	for _, spot in { Vector3.new(0.1, 0.98, 0.15), Vector3.new(-0.15, 0.85, 0.75) } do
+		ball(m, "Patch", 0.45, base * CFrame.new(spot), Color3.fromRGB(176, 96, 40), DECOR)
+	end
+	cyl(
+		m,
+		"Tail",
+		1.5,
+		0.24,
+		base * CFrame.new(0.58, 0.14, 0.25) * Build.ALONG_Z,
+		Color3.fromRGB(196, 112, 48),
+		DECOR
+	)
 	return m
 end
 
@@ -766,6 +852,19 @@ local function plaza(parent: Instance)
 	})
 	portico(m)
 	fountain(m, CFrame.new(102, F, 34))
+	-- pigeons after a cheese crumb, and one on the fountain's rim
+	wedge(
+		m,
+		"Crumb",
+		Vector3.new(0.3, 0.25, 0.4),
+		CFrame.new(95.3, F + 0.12, 42.2) * yaw(40),
+		C.Cheese,
+		DECOR
+	)
+	pigeon(m, CFrame.new(94.4, F, 41.4) * yaw(-40))
+	pigeon(m, CFrame.new(96.3, F, 43) * yaw(150))
+	pigeon(m, CFrame.new(108.6, F, 26.8) * yaw(120))
+	pigeon(m, CFrame.new(95.8, F + 1.8, 34) * yaw(90))
 	for _, spec in { { x = 91, face = FACE_EAST }, { x = 113, face = FACE_WEST } } do
 		bench(m, CFrame.new(spec.x, F, 34) * spec.face)
 	end
@@ -869,6 +968,7 @@ local function backAreas(parent: Instance)
 	-- back alley: dumpsters, staff parking, the back door's lamp and keypad, a broken ladder
 	local back = Layout.Doors.StaffBack
 	dumpster(m, CFrame.new(42, F, -86.5), "CHEESE WASTE ONLY")
+	sleepingCat(m, CFrame.new(40.2, F + 5.08, -86.3) * yaw(75))
 	dumpster(m, CFrame.new(32, F, -86.5) * yaw(8), "RECYCLING")
 	for i = 0, 2 do
 		bin(

@@ -790,6 +790,7 @@ local function furniture(parent: Instance)
 	Exhibits.palm(m, CFrame.new(35, F, 5.5), 2)
 	Exhibits.palm(m, CFrame.new(135.5, F, -37), 3)
 	Exhibits.palm(m, CFrame.new(135.5, F, 6), 4)
+	Props.mouseHole(m, CFrame.new(EAST - 0.24, F, -40) * FACE_WEST, true)
 	wetFloorSign(m, CFrame.new(121, F, -11) * yaw(25))
 	mopBucket(m, CFrame.new(63, F, -41) * yaw(15))
 
