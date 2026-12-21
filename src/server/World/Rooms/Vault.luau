@@ -20,6 +20,13 @@ local Meshes = {
 	GoldStack = require(World.Meshes.GoldStack) :: MeshKit.ModelData,
 	CashTable = require(World.Meshes.CashTable) :: MeshKit.ModelData,
 	AlarmBeacon = require(World.Meshes.AlarmBeacon) :: MeshKit.ModelData,
+	-- the laser corridor's fittings (tools/sculpt/props_security.py)
+	BeaconBracket = require(World.Meshes.BeaconBracket) :: MeshKit.ModelData,
+	HazardStrip = require(World.Meshes.HazardStrip) :: MeshKit.ModelData,
+	LaserEmitter = require(World.Meshes.LaserEmitter) :: MeshKit.ModelData,
+	LaserMount = require(World.Meshes.LaserMount) :: MeshKit.ModelData,
+	LaserPanel = require(World.Meshes.LaserPanel) :: MeshKit.ModelData,
+	TubeFitting = require(World.Meshes.TubeFitting) :: MeshKit.ModelData,
 }
 -- a column of seven deposit boxes; DEPOSIT_COLUMNS[k + 1] has box k pulled open (0: all shut)
 local DEPOSIT_COLUMNS: { MeshKit.ModelData } = {
@@ -59,24 +66,37 @@ local STEEL = Color3.fromRGB(150, 156, 168)
 ---------------------------------------------------------------------------
 -- Laser corridor
 ---------------------------------------------------------------------------
--- A laser beam between two points, with an emitter at each end.
-local function laser(parent: Instance, a: Vector3, b: Vector3)
-	local length = (b - a).Magnitude
+-- A laser beam between two points on the walls, floor or ceiling, each given with the way its
+-- surface faces: at each end a sculpted emitter swivels on its wall mount to aim at the other,
+-- and the beam runs lens to lens.
+local function laser(parent: Instance, a: Vector3, na: Vector3, b: Vector3, nb: Vector3)
+	local pa, pb = a + na * 0.2, b + nb * 0.2 -- the emitters' ball pivots
+	local dir = (pb - pa).Unit
+	local la, lb = pa + dir * 0.44, pb - dir * 0.44 -- their lens faces
 	-- vertical beams need another "up" for lookAt
-	local up = if math.abs((b - a).Unit.Y) > 0.99 then Vector3.xAxis else Vector3.yAxis
-	box(parent, "Laser", Vector3.new(0.1, 0.1, length), CFrame.lookAt((a + b) / 2, b, up), LASER, {
-		decor = true,
-		Material = Enum.Material.Neon,
-		CastShadow = false,
-	})
-	for _, p in { a, b } do
-		local inward = (if p == a then b - a else a - b).Unit
-		local cf = CFrame.lookAt(p, p + inward, up)
-		box(parent, "Emitter", Vector3.new(0.5, 0.5, 0.5), cf * CFrame.new(0, 0, 0.1), C.Black, DECOR)
-		box(parent, "Lens", Vector3.new(0.25, 0.25, 0.1), cf * CFrame.new(0, 0, -0.18), LASER, {
+	local up = if math.abs(dir.Y) > 0.99 then Vector3.xAxis else Vector3.yAxis
+	box(
+		parent,
+		"Laser",
+		Vector3.new(0.1, 0.1, (lb - la).Magnitude),
+		CFrame.lookAt((la + lb) / 2, lb, up),
+		LASER,
+		{
 			decor = true,
 			Material = Enum.Material.Neon,
-		})
+			CastShadow = false,
+		}
+	)
+	for _, e in { { a, na, pa, dir }, { b, nb, pb, -dir } } do
+		local wall: Vector3, normal: Vector3, pivot: Vector3, aim: Vector3 = e[1], e[2], e[3], e[4]
+		local wallUp = if math.abs(normal.Y) > 0.99 then Vector3.xAxis else Vector3.yAxis
+		MeshKit.place(
+			parent,
+			Meshes.LaserMount,
+			CFrame.lookAt(wall, wall + normal, wallUp),
+			{ shadows = false }
+		)
+		MeshKit.place(parent, Meshes.LaserEmitter, CFrame.lookAt(pivot, pivot + aim, up), { shadows = false })
 	end
 end
 
@@ -86,54 +106,50 @@ local function corridor(parent: Instance)
 	local cx = (x0 + x1) / 2
 	local top = F + CORRIDOR.height
 
-	-- four laser gates
-	local function across(z: number, y: number)
-		laser(m, Vector3.new(x0 + 0.25, y, z), Vector3.new(x1 - 0.25, y, z))
+	-- four laser gates; emitters sit on the steel wainscot (0.12 proud) below 3 studs up
+	local function west(y: number): Vector3
+		return Vector3.new(x0 + (if y < F + 3 then 0.12 else 0), y, 0)
 	end
-	across(-50, F + 1.2)
-	across(-50, F + 3.4)
-	across(-50, F + 5.8)
-	laser(m, Vector3.new(x0 + 0.25, F + 0.8, -54.5), Vector3.new(x1 - 0.25, F + 7.5, -54.5))
-	laser(m, Vector3.new(x0 + 0.25, F + 7.5, -54.5), Vector3.new(x1 - 0.25, F + 0.8, -54.5))
-	across(-54.5, F + 9.5)
+	local function east(y: number): Vector3
+		return Vector3.new(x1 - (if y < F + 3 then 0.12 else 0), y, 0)
+	end
+	local function beam(z: number, y0: number, y1: number)
+		local zz = Vector3.new(0, 0, z)
+		laser(m, west(y0) + zz, Vector3.xAxis, east(y1) + zz, -Vector3.xAxis)
+	end
+	beam(-50, F + 1.2, F + 1.2)
+	beam(-50, F + 3.4, F + 3.4)
+	beam(-50, F + 5.8, F + 5.8)
+	beam(-54.5, F + 1.05, F + 7.5)
+	beam(-54.5, F + 7.5, F + 1.05)
+	beam(-54.5, F + 9.5, F + 9.5)
 	for _, x in { cx - 3, cx, cx + 3 } do
-		laser(m, Vector3.new(x, F + 0.15, -59), Vector3.new(x, top - 0.25, -59))
+		laser(m, Vector3.new(x, F + 0.016, -59), Vector3.yAxis, Vector3.new(x, top, -59), -Vector3.yAxis)
 	end
-	across(-63.5, F + 2.2)
-	across(-63.5, F + 4.8)
-	laser(m, Vector3.new(x0 + 0.25, F + 9, -63.5), Vector3.new(x1 - 0.25, F + 6.5, -63.5))
+	beam(-63.5, F + 2.2, F + 2.2)
+	beam(-63.5, F + 4.8, F + 4.8)
+	beam(-63.5, F + 9, F + 6.5)
 
-	-- a red glow per gate, and hazard stripes on the floor
+	-- a red glow per gate, and hazard stripes painted across the floor under it
 	for _, z in { -50, -54.5, -59, -63.5 } do
 		local glow = box(m, "Glow", Vector3.new(0.2, 0.2, 0.2), CFrame.new(cx, F + 4, z), LASER, {
 			decor = true,
 			Transparency = 1,
 		})
 		Build.pointLight(glow, LASER, 11, 0.7)
-		for i = 0, 5 do
-			box(
-				m,
-				"Hazard",
-				Vector3.new(0.9, 0.04, 0.5),
-				CFrame.new(x0 + 1 + i * 2, F + 0.02, z) * CFrame.Angles(0, math.rad(40), 0),
-				C.Stripe,
-				DECOR
-			)
-		end
+		MeshKit.place(m, Meshes.HazardStrip, CFrame.new(cx, F, z), { shadows = false })
 	end
 
-	-- ceiling strip light and caged alarm beacons
-	local strip = box(
-		m,
-		"StripLight",
-		Vector3.new(1, 0.2, 18),
-		CFrame.new(cx, top - 0.1, -56),
-		Color3.fromRGB(200, 220, 255),
-		{
-			decor = true,
-			Material = Enum.Material.Neon,
-		}
-	)
+	-- three tube light fittings down the ceiling (one long light between them), clear of the
+	-- vertical gate's ceiling emitters
+	for _, z in { -49.5, -55.5, -62.5 } do
+		MeshKit.place(m, Meshes.TubeFitting, CFrame.new(cx, top, z) * yaw(90), { shadows = false })
+	end
+	local strip = box(m, "StripLight", Vector3.new(1, 0.2, 18), CFrame.new(cx, top - 0.6, -56), C.White, {
+		decor = true,
+		Transparency = 1,
+		CastShadow = false,
+	})
 	local stripLight = Instance.new("SurfaceLight")
 	stripLight.Face = Enum.NormalId.Bottom
 	stripLight.Color = Color3.fromRGB(190, 210, 255)
@@ -141,22 +157,12 @@ local function corridor(parent: Instance)
 	stripLight.Angle = 110
 	stripLight.Brightness = 0.5
 	stripLight.Parent = strip
+	-- alarm beacons on wall brackets at both ends
 	for _, z in { -48, -65 } do
-		for _, x in { x0 + 0.3, x1 - 0.3 } do
-			local beacon = CFrame.new(x, top - 1.2, z) * (if x < cx then FACE_EAST else FACE_WEST)
-			box(
-				m,
-				"BeaconBase",
-				Vector3.new(0.8, 0.4, 0.6),
-				beacon * CFrame.new(0, -0.4, -0.3),
-				C.Charcoal,
-				DECOR
-			)
-			ball(m, "Beacon", 0.7, beacon * CFrame.new(0, 0, -0.3), Color3.fromRGB(200, 60, 40), {
-				decor = true,
-				Material = Enum.Material.Glass,
-				Transparency = 0.2,
-			})
+		for _, x in { x0, x1 } do
+			local bracket = CFrame.new(x, F + 10.6, z) * (if x < cx then FACE_EAST else FACE_WEST)
+			MeshKit.place(m, Meshes.BeaconBracket, bracket)
+			MeshKit.place(m, Meshes.AlarmBeacon, bracket * CFrame.new(0, 0, -0.55), { scale = 0.8 })
 		end
 	end
 
@@ -180,30 +186,16 @@ local function corridor(parent: Instance)
 		Enum.Font.GothamBlack
 	)
 	local panel = CFrame.new(x1, F + 4.5, -47.6) * FACE_WEST
-	box(m, "Panel", Vector3.new(2, 2.8, 0.4), panel * CFrame.new(0, 0, -0.2), STEEL_DARK, DECOR)
-	local screen =
-		box(m, "Screen", Vector3.new(1.6, 0.7, 0.05), panel * CFrame.new(0, 0.8, -0.42), C.Black, DECOR)
-	Build.text(screen, Enum.NormalId.Front, "LASERS: ARMED", { color = LASER, font = Enum.Font.Code })
-	for row = 0, 2 do
-		for col = -1, 1 do
-			box(
-				m,
-				"Key",
-				Vector3.new(0.35, 0.3, 0.08),
-				panel * CFrame.new(col * 0.45, -0.1 - row * 0.4, -0.43),
-				C.Chrome,
-				DECOR
-			)
-		end
+	box(m, "Panel", Vector3.new(2, 2.8, 0.42), panel * CFrame.new(0, 0, -0.21), STEEL_DARK, HIDDEN)
+	MeshKit.place(m, Meshes.LaserPanel, panel)
+	local screen = Exhibits.writeOn(m, Meshes.LaserPanel, "Screen", panel, "LASERS: ARMED", {
+		color = LASER,
+		font = Enum.Font.Code,
+	})
+	local gui = screen:FindFirstChildOfClass("SurfaceGui")
+	if gui then
+		gui.LightInfluence = 0
 	end
-	ball(
-		m,
-		"ArmedLight",
-		0.3,
-		panel * CFrame.new(0.7, 1.2, -0.42),
-		LASER,
-		{ decor = true, Material = Enum.Material.Neon }
-	)
 	return m
 end
 

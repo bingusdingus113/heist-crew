@@ -505,25 +505,6 @@ function Exhibits.closedDoors(
 	return m
 end
 
--- Ladder with an invisible truss so it can really be climbed. `base` at the bottom, ladder faces -Z.
-function Exhibits.ladder(parent: Instance, base: CFrame, height: number): Model
-	local m = Build.model(parent, "Ladder")
-	for _, x in { -0.9, 0.9 } do
-		box(m, "Rail", Vector3.new(0.25, height, 0.25), at(base, x, height / 2, 0), C.Steel)
-	end
-	for y = 0.8, height - 0.3, 1.2 do
-		box(m, "Rung", Vector3.new(1.8, 0.18, 0.18), at(base, 0, y, 0), C.Steel, DECOR)
-	end
-	local truss = Instance.new("TrussPart")
-	truss.Name = "Climb"
-	truss.Anchored = true
-	truss.Size = Vector3.new(2, height, 2)
-	truss.CFrame = at(base, 0, height / 2, 0.6)
-	truss.Transparency = 1
-	truss.Parent = m
-	return m
-end
-
 -- Railing between two floor points (y ignored), top at `height` above `y`.
 function Exhibits.railing(parent: Instance, a: Vector3, b: Vector3, y: number, color: Color3?): Model
 	local m = Build.model(parent, "Railing")

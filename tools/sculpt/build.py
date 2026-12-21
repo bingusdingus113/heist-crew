@@ -29,6 +29,8 @@ import props_vault  # noqa: E402
 import props_staff  # noqa: E402
 import props_staff2  # noqa: E402
 import props_stinky  # noqa: E402
+import props_cellar  # noqa: E402
+import props_security  # noqa: E402
 import props_yard  # noqa: E402
 from mesher import build_part, pack, stats, unpack_preview  # noqa: E402
 
@@ -37,7 +39,7 @@ OUT_DIR = os.path.join(REPO, "src", "server", "World", "Meshes")
 
 # every model: name -> (sculpt function, the file it is sculpted in)
 MODELS = {g.name: ((lambda g=g: guards.sculpt(g)), "guards.py") for g in guards.CAST}
-for module in (props_shop, props_hall, props_merch, props_misc, props_gallery, props_vault, props_street, props_town, props_plaza, props_yard, props_staff, props_staff2, props_stinky):
+for module in (props_shop, props_hall, props_merch, props_misc, props_gallery, props_vault, props_street, props_town, props_plaza, props_yard, props_staff, props_staff2, props_stinky, props_cellar, props_security):
     for model_name, fn in module.MODELS.items():
         MODELS[model_name] = (fn, os.path.basename(module.__file__))
 

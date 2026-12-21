@@ -17,12 +17,17 @@ local Meshes = {
 	WetFloorSign = require(World.Meshes.WetFloorSign) :: MeshKit.ModelData,
 	MopBucket = require(World.Meshes.MopBucket) :: MeshKit.ModelData,
 	ServiceBell = require(World.Meshes.ServiceBell) :: MeshKit.ModelData,
+	-- the cellar hatch (tools/sculpt/props_security.py)
+	CellarLadder = require(World.Meshes.CellarLadder) :: MeshKit.ModelData,
+	HatchLid = require(World.Meshes.HatchLid) :: MeshKit.ModelData,
+	HatchRailing = require(World.Meshes.HatchRailing) :: MeshKit.ModelData,
+	HatchRim = require(World.Meshes.HatchRim) :: MeshKit.ModelData,
 }
 -- an invisible stand-in that players bump into, under a sculpted model
 local HIDDEN = { Transparency = 1, CastShadow = false, CanQuery = false, CanTouch = false }
 
 local C = Build.Palette
-local box, wedge, cyl, post = Build.box, Build.wedge, Build.cylinder, Build.post
+local box, wedge, post = Build.box, Build.wedge, Build.post
 local DECOR = { decor = true }
 local F = Layout.FLOOR
 local ROOM = Layout.Hall
@@ -621,59 +626,46 @@ local function hatch(parent: Instance)
 	local h = Layout.CellarHatch
 	local cx = (h.x0 + h.x1) / 2
 	local w = h.x1 - h.x0
-	-- steel rim around the opening
-	for _, z in { h.z0, h.z1 } do
-		box(m, "Rim", Vector3.new(w + 0.8, 0.12, 0.4), CFrame.new(cx, F + 0.02, z), C.Steel, DECOR)
+	-- the steel rim round the opening, hazard paint on the floor round that
+	local origin = CFrame.new(cx, F, h.z0)
+	MeshKit.place(m, Meshes.HatchRim, origin, { shadows = false })
+	-- the lid, swung up past upright on its hinges along the north edge
+	local lid = origin * CFrame.Angles(math.rad(-100), 0, 0)
+	box(m, "Lid", Vector3.new(w - 0.2, 0.4, w), lid * CFrame.new(0, 0.2, w / 2), C.Steel, HIDDEN)
+	MeshKit.place(m, Meshes.HatchLid, lid)
+	-- railings on the two sides, a CAUTION sign hung on the outside of each
+	for _, side in { CFrame.new(h.x0 - 0.3, F, h.z0), CFrame.new(h.x1 + 0.3, F, h.z1) * FACE_SOUTH } do
+		box(m, "Railing", Vector3.new(0.3, 3.2, w), side * CFrame.new(0, 1.6, w / 2), C.Stripe, HIDDEN)
+		MeshKit.place(m, Meshes.HatchRailing, side)
+		Exhibits.writeOn(m, Meshes.HatchRailing, "Sign", side, "CAUTION\nOPEN HATCH", {
+			color = C.Black,
+			font = Enum.Font.GothamBlack,
+		})
 	end
-	for _, x in { h.x0, h.x1 } do
-		box(
-			m,
-			"Rim",
-			Vector3.new(0.4, 0.12, h.z1 - h.z0),
-			CFrame.new(x, F + 0.02, (h.z0 + h.z1) / 2),
-			C.Steel,
-			DECOR
-		)
-	end
-	-- the lid, swung up past upright on its hinge along the north edge
-	local lid = CFrame.new(cx, F, h.z0) * CFrame.Angles(math.rad(-100), 0, 0) * CFrame.new(0, 0.2, w / 2)
-	box(m, "Lid", Vector3.new(w - 0.2, 0.4, w - 0.2), lid, Color3.fromRGB(120, 126, 136), {
-		Material = Enum.Material.DiamondPlate,
-	})
-	for i = -3, 3 do
-		box(
-			m,
-			"LidStripe",
-			Vector3.new(0.8, 0.05, w * 1.3),
-			lid * CFrame.new(i * 1.15, -0.22, 0) * CFrame.Angles(0, math.rad(45), 0),
-			C.Stripe,
-			DECOR
-		)
-	end
-	box(m, "LidEdge", Vector3.new(w, 0.5, 0.3), lid * CFrame.new(0, 0, w / 2 - 0.1), C.Stripe, DECOR)
-	box(m, "LidHandle", Vector3.new(1.6, 0.4, 0.3), lid * CFrame.new(0, 0.4, w / 2 - 1), C.Charcoal, DECOR)
-	for _, x in { -w / 3, w / 3 } do
-		cyl(m, "Hinge", 0.8, 0.5, CFrame.new(cx + x, F + 0.1, h.z0 - 0.1), C.Charcoal, DECOR)
-	end
-	-- railings on the two sides
-	for _, x in { h.x0 - 0.3, h.x1 + 0.3 } do
-		Exhibits.railing(m, Vector3.new(x, 0, h.z0), Vector3.new(x, 0, h.z1), F, C.Stripe)
-	end
-	-- ladder down to the cellar floor, by the south edge (climb out to the south).
-	-- Its rails stick up out of the hatch as grab handles; a truss length must be even.
+	-- ladder down to the cellar floor, by the south edge (climb out to the south): its rails
+	-- bend over into grab hoops bolted to the rim. A truss length must be even.
 	local ladderZ = h.z1 - 1.6
 	local ladderHeight = math.floor((F + 3 - Layout.CELLAR_FLOOR) / 2) * 2
-	Exhibits.ladder(m, CFrame.new(cx, Layout.CELLAR_FLOOR, ladderZ), ladderHeight)
+	local base = CFrame.new(cx, Layout.CELLAR_FLOOR, ladderZ)
+	local ladder = Build.model(m, "Ladder")
 	for _, x in { -0.9, 0.9 } do
 		box(
-			m,
-			"GrabRailTop",
-			Vector3.new(0.25, 0.25, 1.6),
-			CFrame.new(cx + x, Layout.CELLAR_FLOOR + ladderHeight, ladderZ + 0.8),
+			ladder,
+			"Rail",
+			Vector3.new(0.25, ladderHeight, 0.25),
+			base * CFrame.new(x, ladderHeight / 2, 0),
 			C.Steel,
-			DECOR
+			HIDDEN
 		)
 	end
+	local truss = Instance.new("TrussPart")
+	truss.Name = "Climb"
+	truss.Anchored = true
+	truss.Size = Vector3.new(2, ladderHeight, 2)
+	truss.CFrame = base * CFrame.new(0, ladderHeight / 2, 0.6)
+	truss.Transparency = 1
+	truss.Parent = ladder
+	MeshKit.place(ladder, Meshes.CellarLadder, base)
 	return m
 end
 
