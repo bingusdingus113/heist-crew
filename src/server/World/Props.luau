@@ -259,22 +259,22 @@ function Props.counter(parent: Instance, base: CFrame): Model
 	local body = box(
 		m,
 		"Body",
-		Vector3.new(14, 3.7, 3),
-		at(base, 0, 2.35, 0),
+		Vector3.new(14, 2.9, 3),
+		at(base, 0, 1.95, 0),
 		C.Wood,
 		{ Material = Enum.Material.WoodPlanks }
 	)
 	box(m, "Kick", Vector3.new(13.6, 0.5, 2.7), at(base, 0, 0.25, 0.1), C.Black)
-	box(m, "Top", Vector3.new(14.6, 0.4, 3.6), at(base, 0, 4.4, 0), C.WoodDark)
+	box(m, "Top", Vector3.new(14.6, 0.4, 3.6), at(base, 0, 3.6, 0), C.WoodDark)
 	for i = -1, 1 do
-		box(m, "Panel", Vector3.new(3.8, 2.4, 0.1), at(base, i * 4.4, 2.4, -1.52), C.WoodLight, DECOR)
-		box(m, "PanelInset", Vector3.new(3.2, 1.8, 0.1), at(base, i * 4.4, 2.4, -1.56), C.Wood, DECOR)
+		box(m, "Panel", Vector3.new(3.8, 1.9, 0.1), at(base, i * 4.4, 1.95, -1.52), C.WoodLight, DECOR)
+		box(m, "PanelInset", Vector3.new(3.2, 1.4, 0.1), at(base, i * 4.4, 1.95, -1.56), C.Wood, DECOR)
 	end
-	local front = box(m, "FrontSign", Vector3.new(4, 0.9, 0.1), at(base, 0, 3.75, -1.6), C.Cheese, DECOR)
+	local front = box(m, "FrontSign", Vector3.new(4, 0.8, 0.1), at(base, 0, 2.95, -1.6), C.Cheese, DECOR)
 	Build.text(front, Enum.NormalId.Front, "PAY HERE", { color = C.RedDark })
 
 	-- Till
-	local till = at(base, 3.5, 4.6, 0.3)
+	local till = at(base, 3.5, 3.8, 0.3)
 	box(m, "TillBase", Vector3.new(2.4, 0.7, 2), till * CFrame.new(0, 0.35, 0), C.Charcoal)
 	box(m, "TillDrawer", Vector3.new(2.2, 0.3, 0.1), till * CFrame.new(0, 0.3, -1.02), C.Steel, DECOR)
 	wedge(
@@ -296,12 +296,12 @@ function Props.counter(parent: Instance, base: CFrame): Model
 	)
 
 	-- Bell
-	local bell = at(base, 0.8, 4.6, -0.4)
+	local bell = at(base, 0.8, 3.8, -0.4)
 	post(m, "BellBase", 0.15, 0.9, bell, C.Black, DECOR)
 	ball(m, "Bell", 0.7, bell * CFrame.new(0, 0.35, 0), C.Brass, { decor = true, Reflectance = 0.2 })
 
 	-- Gary's sandwich on a plate
-	local plate = at(base, -3.5, 4.6, 0)
+	local plate = at(base, -3.5, 3.8, 0)
 	post(m, "Plate", 0.1, 2.2, plate, C.White, DECOR)
 	local layers = {
 		{ "BreadBottom", 0.25, C.WoodLight },
