@@ -71,7 +71,7 @@ function Cast.guard(parent: Instance, base: CFrame, data: MeshKit.ModelData): Mo
 		Build.spotLight(beam, Enum.NormalId.Front, C.WarmLight, 22, 32, 2)
 	end
 
-	task.spawn(MeshKit.build, m, data, base)
+	MeshKit.place(m, data, base)
 	return m
 end
 

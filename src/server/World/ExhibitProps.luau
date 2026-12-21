@@ -4,11 +4,32 @@
 -- Builders take a parent and a CFrame at floor level (bottom centre), facing -Z.
 
 local Build = require(script.Parent.Build)
+local MeshKit = require(script.Parent.MeshKit)
+
+-- the sculpted models (tools/sculpt/props_hall.py)
+local Meshes = {
+	ColumnHall = require(script.Parent.Meshes.ColumnHall) :: MeshKit.ModelData,
+	ColumnPortico = require(script.Parent.Meshes.ColumnPortico) :: MeshKit.ModelData,
+	Pedestal = require(script.Parent.Meshes.Pedestal) :: MeshKit.ModelData,
+	Stanchion = require(script.Parent.Meshes.Stanchion) :: MeshKit.ModelData,
+	VelvetRope = require(script.Parent.Meshes.VelvetRope) :: MeshKit.ModelData,
+	VelvetRopeShort = require(script.Parent.Meshes.VelvetRopeShort) :: MeshKit.ModelData,
+	VelvetRopeShop = require(script.Parent.Meshes.VelvetRopeShop) :: MeshKit.ModelData,
+	Bench = require(script.Parent.Meshes.Bench) :: MeshKit.ModelData,
+	SwissWheel = require(script.Parent.Meshes.SwissWheel) :: MeshKit.ModelData,
+	BlueWheel = require(script.Parent.Meshes.BlueWheel) :: MeshKit.ModelData,
+	Edam = require(script.Parent.Meshes.Edam) :: MeshKit.ModelData,
+	CheddarBlock = require(script.Parent.Meshes.CheddarBlock) :: MeshKit.ModelData,
+	Bust = require(script.Parent.Meshes.Bust) :: MeshKit.ModelData,
+	MouseKing = require(script.Parent.Meshes.MouseKing) :: MeshKit.ModelData,
+}
 
 local C = Build.Palette
 local box, wedge, cyl, ball, post = Build.box, Build.wedge, Build.cylinder, Build.ball, Build.post
 local ALONG_Z = Build.ALONG_Z
 local DECOR = { decor = true }
+-- an invisible stand-in that players bump into, under a sculpted model
+local HIDDEN = { Transparency = 1, CastShadow = false, CanQuery = false, CanTouch = false }
 
 local Exhibits = {}
 
@@ -30,23 +51,22 @@ end
 -- Classical column from the floor up to `height`.
 function Exhibits.column(parent: Instance, base: CFrame, height: number): Model
 	local m = Build.model(parent, "Column")
+	-- sculpted columns come in the two heights the museum uses
+	local data = if math.abs(height - 21.8) < 0.05
+		then Meshes.ColumnHall
+		elseif math.abs(height - 18.8) < 0.05 then Meshes.ColumnPortico
+		else nil
+	if data then
+		box(m, "Plinth", Vector3.new(3.6, 1, 3.6), at(base, 0, 0.5, 0), MARBLE_DARK, HIDDEN)
+		post(m, "Shaft", height - 2, 2.7, at(base, 0, 1, 0), MARBLE, HIDDEN)
+		box(m, "Abacus", Vector3.new(4, 1.1, 4), at(base, 0, height - 0.55, 0), MARBLE_DARK, HIDDEN)
+		MeshKit.place(m, data, base)
+		return m
+	end
 	box(m, "Plinth", Vector3.new(3.6, 1, 3.6), at(base, 0, 0.5, 0), MARBLE_DARK)
 	post(m, "Torus", 0.7, 3.3, at(base, 0, 1, 0), MARBLE)
 	local shaftH = height - 4.2
 	post(m, "Shaft", shaftH, 2.6, at(base, 0, 1.7, 0), MARBLE, { Material = Enum.Material.Marble })
-	-- flutes: thin darker strips around the shaft
-	for i = 0, 7 do
-		local angle = math.rad(i * 45)
-		box(
-			m,
-			"Flute",
-			Vector3.new(0.18, shaftH - 1, 0.1),
-			at(base, 0, 1.7 + shaftH / 2, 0) * CFrame.Angles(0, angle, 0) * CFrame.new(0, 0, -1.27),
-			MARBLE_DARK,
-			DECOR
-		)
-	end
-	post(m, "Necking", 0.5, 3, at(base, 0, height - 2.5, 0), MARBLE_DARK, DECOR)
 	post(m, "Echinus", 0.8, 3.4, at(base, 0, height - 2, 0), MARBLE)
 	box(m, "Abacus", Vector3.new(4, 1.2, 4), at(base, 0, height - 0.6, 0), MARBLE_DARK)
 	return m
@@ -55,26 +75,41 @@ end
 ---------------------------------------------------------------------------
 -- Exhibits
 ---------------------------------------------------------------------------
+-- One brass rope post standing at `spot` (floor level).
+function Exhibits.ropePost(parent: Instance, spot: CFrame)
+	post(parent, "Post", 3.3, 0.5, spot, GOLD, HIDDEN)
+	MeshKit.place(parent, Meshes.Stanchion, spot)
+end
+
+-- A velvet rope hung between the posts standing at floor points `a` and `b`. Ropes are sculpted
+-- for the three spans the museum uses: 4 (by the main doors), 7.2 (round the Little Gouda) and
+-- 7.6 (round the pedestals); other spans stretch the nearest one.
+function Exhibits.rope(parent: Instance, a: Vector3, b: Vector3)
+	local span = (b - a).Magnitude
+	local data, made = Meshes.VelvetRope, 7.6
+	if span < 5.6 then
+		data, made = Meshes.VelvetRopeShort, 4
+	elseif span < 7.4 then
+		data, made = Meshes.VelvetRopeShop, 7.2
+	end
+	local mid = (a + b) / 2
+	local base = CFrame.lookAt(mid, mid + (b - a).Unit) * CFrame.Angles(0, math.pi / 2, 0)
+	MeshKit.place(parent, data, base, if math.abs(span - made) > 0.01 then { scale = span / made } else nil)
+end
+
 -- Marble pedestal with a brass plaque, velvet ropes on three sides. Returns the top CFrame.
 function Exhibits.pedestal(parent: Instance, base: CFrame, plaque: string, ropes: boolean?): (Model, CFrame)
 	local m = Build.model(parent, "Pedestal")
-	box(m, "Foot", Vector3.new(5.4, 0.6, 5.4), at(base, 0, 0.3, 0), MARBLE_DARK)
-	box(
-		m,
-		"Body",
-		Vector3.new(4.4, 3.2, 4.4),
-		at(base, 0, 2.2, 0),
-		MARBLE,
-		{ Material = Enum.Material.Marble }
-	)
-	box(m, "Cap", Vector3.new(5, 0.4, 5), at(base, 0, 4, 0), MARBLE_DARK)
+	box(m, "Body", Vector3.new(5.4, 4.2, 5.4), at(base, 0, 2.1, 0), MARBLE, HIDDEN)
+	MeshKit.place(m, Meshes.Pedestal, base)
+	local size = MeshKit.anchorSize(Meshes.Pedestal, "Plaque")
 	local plate = box(
 		m,
 		"Plaque",
-		Vector3.new(3.2, 1.2, 0.08),
-		at(base, 0, 2.6, -2.24),
+		Vector3.new(size[1], size[2], 0.02),
+		MeshKit.at(Meshes.Pedestal, "Plaque", base),
 		GOLD,
-		{ decor = true, Reflectance = 0.2 }
+		{ decor = true, Transparency = 1, CastShadow = false }
 	)
 	Build.text(
 		plate,
@@ -90,22 +125,12 @@ function Exhibits.pedestal(parent: Instance, base: CFrame, plaque: string, ropes
 			Vector3.new(-3.8, 0, 3.8),
 		}
 		for i, corner in corners do
-			local p = at(base, corner.X, 0, corner.Z)
-			post(m, "PostFoot", 0.2, 1.1, p, GOLD, { Reflectance = 0.15 })
-			post(m, "Post", 3, 0.3, p, GOLD, { Reflectance = 0.15 })
-			ball(m, "PostTop", 0.55, p * CFrame.new(0, 3.1, 0), GOLD, { decor = true, Reflectance = 0.15 })
+			Exhibits.ropePost(m, at(base, corner.X, 0, corner.Z))
 			if i ~= 4 then
-				local nextCorner = corners[i + 1]
-				local a = (base * CFrame.new(corner.X, 2.6, corner.Z)).Position
-				local b = (base * CFrame.new(nextCorner.X, 2.6, nextCorner.Z)).Position
-				cyl(
+				Exhibits.rope(
 					m,
-					"Rope",
-					(b - a).Magnitude - 0.3,
-					0.22,
-					CFrame.lookAt((a + b) / 2, b) * ALONG_Z,
-					VELVET,
-					DECOR
+					(base * CFrame.new(corner)).Position,
+					(base * CFrame.new(corners[i + 1])).Position
 				)
 			end
 		end
@@ -145,210 +170,46 @@ end
 
 function Exhibits.swissWheel(parent: Instance, top: CFrame): Model
 	local m = Build.model(parent, "SwissCheese")
-	local pale = Color3.fromRGB(255, 228, 140)
-	local hole = Color3.fromRGB(226, 186, 92)
-	local wheel = at(top, 0, 2.3, 0) * ALONG_Z
-	cyl(m, "Wheel", 1.8, 4.6, wheel, pale)
-	box(m, "Stand", Vector3.new(2.6, 0.4, 1.4), at(top, 0, 0.2, 0), C.WoodDark)
-	local rng = Random.new(42)
-	for i = 1, 9 do
-		local r = rng:NextNumber(0.3, 1.7)
-		local angle = rng:NextNumber(0, math.pi * 2)
-		local size = rng:NextNumber(0.45, 0.9)
-		for _, face in { -0.92, 0.92 } do
-			ball(m, "Hole", size, at(top, math.cos(angle) * r, 2.3 + math.sin(angle) * r, face), hole, DECOR)
-		end
-		local _ = i
-	end
+	box(m, "Wheel", Vector3.new(4.6, 4.9, 1.8), at(top, 0, 2.45, 0), C.Cheese, HIDDEN)
+	MeshKit.place(m, Meshes.SwissWheel, top)
 	return m
 end
 
 function Exhibits.blueWheel(parent: Instance, top: CFrame): Model
 	local m = Build.model(parent, "BlueCheese")
-	post(m, "Wheel", 3, 3.8, top, Color3.fromRGB(240, 234, 210))
-	post(m, "Rind", 0.25, 3.9, at(top, 0, 2.9, 0), Color3.fromRGB(200, 186, 150), DECOR)
-	local rng = Random.new(9)
-	for i = 1, 14 do
-		local angle = rng:NextNumber(0, math.pi * 2)
-		local y = rng:NextNumber(0.4, 2.6)
-		box(
-			m,
-			"Vein",
-			Vector3.new(0.12, rng:NextNumber(0.5, 1.2), 0.06),
-			at(top, 0, y, 0)
-				* CFrame.Angles(0, angle, 0)
-				* CFrame.new(0, 0, -1.9)
-				* CFrame.Angles(0, 0, rng:NextNumber(-0.8, 0.8)),
-			Color3.fromRGB(80, 110, 150),
-			DECOR
-		)
-		local _ = i
-	end
-	for i = 1, 6 do
-		local angle = rng:NextNumber(0, math.pi * 2)
-		local r = rng:NextNumber(0, 1.5)
-		box(
-			m,
-			"TopVein",
-			Vector3.new(0.12, 0.06, rng:NextNumber(0.6, 1.4)),
-			at(top, math.cos(angle) * r, 3.02, math.sin(angle) * r)
-				* CFrame.Angles(0, rng:NextNumber(0, 3), 0),
-			Color3.fromRGB(80, 110, 150),
-			DECOR
-		)
-		local _ = i
-	end
+	post(m, "Wheel", 3, 3.8, top, C.Cream, HIDDEN)
+	MeshKit.place(m, Meshes.BlueWheel, top)
 	return m
 end
 
 function Exhibits.edam(parent: Instance, top: CFrame): Model
 	local m = Build.model(parent, "Edam")
-	box(m, "Board", Vector3.new(4, 0.3, 3), at(top, 0, 0.15, 0), C.WoodLight)
-	ball(m, "WaxBall", 3, at(top, -0.4, 1.75, 0.2), C.Wax, { Reflectance = 0.08 })
-	wedge(
-		m,
-		"Slice",
-		Vector3.new(0.9, 1.2, 1.6),
-		at(top, 1.3, 0.9, -0.4) * CFrame.Angles(0, math.rad(-70), 0),
-		C.Cheese,
-		DECOR
-	)
-	box(
-		m,
-		"SliceWax",
-		Vector3.new(0.95, 1.2, 0.12),
-		at(top, 1.3, 0.9, -0.4) * CFrame.Angles(0, math.rad(-70), 0) * CFrame.new(0, 0, 0.8),
-		C.Wax,
-		DECOR
-	)
+	box(m, "Board", Vector3.new(4, 0.3, 3), at(top, 0, 0.15, 0), C.WoodLight, HIDDEN)
+	ball(m, "WaxBall", 3, at(top, -0.35, 1.72, 0.2), C.Wax, HIDDEN)
+	MeshKit.place(m, Meshes.Edam, top)
 	return m
 end
 
 function Exhibits.cheddarBlock(parent: Instance, top: CFrame): Model
 	local m = Build.model(parent, "Cheddar")
-	local orange = Color3.fromRGB(246, 150, 40)
-	box(m, "Block", Vector3.new(3.6, 2.6, 2.6), at(top, 0, 1.3, 0), orange)
-	box(m, "Cloth", Vector3.new(3.7, 0.7, 2.7), at(top, 0, 1.6, 0), Color3.fromRGB(236, 222, 190), DECOR)
-	box(m, "Ribbon", Vector3.new(0.4, 2.7, 2.7), at(top, 0.8, 1.3, 0), C.RedDark, DECOR)
-	box(
-		m,
-		"Tag",
-		Vector3.new(0.8, 0.5, 0.05),
-		at(top, 0.8, 2.0, -1.4) * CFrame.Angles(0, 0, math.rad(12)),
-		C.Cream,
-		DECOR
-	)
+	box(m, "Block", Vector3.new(3.6, 2.7, 2.6), at(top, 0, 1.35, 0), C.Orange, HIDDEN)
+	MeshKit.place(m, Meshes.CheddarBlock, top)
 	return m
 end
 
 -- "Sir Cheddington": a cheese bust with a monocle and a top hat.
 function Exhibits.bust(parent: Instance, top: CFrame): Model
 	local m = Build.model(parent, "CheeseBust")
-	local cheese = Color3.fromRGB(255, 196, 64)
-	box(m, "Shoulders", Vector3.new(3.6, 1.4, 1.8), at(top, 0, 0.7, 0), cheese)
-	wedge(
-		m,
-		"ChestL",
-		Vector3.new(0.9, 1.4, 1.8),
-		at(top, -2.2, 0.7, 0) * CFrame.Angles(0, math.rad(-90), 0),
-		cheese
-	)
-	wedge(
-		m,
-		"ChestR",
-		Vector3.new(0.9, 1.4, 1.8),
-		at(top, 2.2, 0.7, 0) * CFrame.Angles(0, math.rad(90), 0),
-		cheese
-	)
-	post(m, "Neck", 0.8, 1.1, at(top, 0, 1.3, 0), cheese)
-	ball(m, "Head", 2.4, at(top, 0, 3.1, 0), cheese)
-	ball(m, "Nose", 0.6, at(top, 0, 3.0, -1.15), Color3.fromRGB(240, 170, 50), DECOR)
-	for _, side in { -1, 1 } do
-		box(
-			m,
-			"Moustache",
-			Vector3.new(0.9, 0.22, 0.3),
-			at(top, side * 0.45, 2.6, -1.1) * CFrame.Angles(0, 0, math.rad(side * -18)),
-			Color3.fromRGB(120, 76, 30),
-			DECOR
-		)
-		ball(m, "Eye", 0.28, at(top, side * 0.45, 3.45, -1.05), C.Black, DECOR)
-	end
-	cyl(m, "Monocle", 0.08, 0.6, at(top, 0.45, 3.45, -1.15) * ALONG_Z, GOLD, DECOR)
-	box(m, "MonocleChain", Vector3.new(0.05, 1.1, 0.05), at(top, 0.75, 2.9, -1.05), GOLD, DECOR)
-	post(m, "HatBrim", 0.15, 2.6, at(top, 0, 4.15, 0), C.Black, DECOR)
-	post(m, "Hat", 1.4, 1.7, at(top, 0, 4.25, 0), C.Black, DECOR)
-	post(m, "HatBand", 0.3, 1.74, at(top, 0, 4.35, 0), C.RedDark, DECOR)
-	-- holes, because it is cheese
-	for _, p in
-		{
-			Vector3.new(-0.9, 3.4, -0.7),
-			Vector3.new(1.0, 2.8, 0.5),
-			Vector3.new(-1.2, 0.6, -0.8),
-			Vector3.new(1.1, 1.0, -0.85),
-		}
-	do
-		ball(m, "Hole", 0.35, at(top, p.X, p.Y, p.Z), Color3.fromRGB(230, 160, 40), DECOR)
-	end
+	box(m, "Body", Vector3.new(4, 5.5, 2.2), at(top, 0, 2.75, 0), C.Cheese, HIDDEN)
+	MeshKit.place(m, Meshes.Bust, top)
 	return m
 end
 
 -- "The Mouse King": a bronze mouse in a crown, holding a cheese wedge.
 function Exhibits.mouseStatue(parent: Instance, top: CFrame): Model
 	local m = Build.model(parent, "MouseStatue")
-	local props = { Reflectance = 0.12 }
-	ball(m, "Body", 2.6, at(top, 0, 1.4, 0.2), BRONZE, props)
-	ball(m, "Head", 1.9, at(top, 0, 3.1, -0.2), BRONZE, props)
-	for _, side in { -1, 1 } do
-		cyl(m, "Ear", 0.2, 1.3, at(top, side * 0.85, 3.9, -0.1) * ALONG_Z, BRONZE, props)
-		cyl(
-			m,
-			"EarInner",
-			0.22,
-			0.85,
-			at(top, side * 0.85, 3.9, -0.12) * ALONG_Z,
-			Color3.fromRGB(196, 140, 90),
-			DECOR
-		)
-		ball(m, "Eye", 0.25, at(top, side * 0.35, 3.3, -1.05), C.Black, DECOR)
-		ball(m, "Foot", 0.7, at(top, side * 0.6, 0.3, -0.7), BRONZE, DECOR)
-		ball(m, "Arm", 0.6, at(top, side * 0.7, 1.9, -0.95), BRONZE, DECOR)
-	end
-	ball(m, "Snout", 0.8, at(top, 0, 2.95, -1.05), BRONZE, props)
-	ball(m, "Nose", 0.3, at(top, 0, 3.0, -1.45), Color3.fromRGB(240, 140, 150), DECOR)
-	wedge(
-		m,
-		"HeldCheese",
-		Vector3.new(0.8, 0.8, 1.2),
-		at(top, 0, 1.95, -1.3) * CFrame.Angles(0, math.rad(90), 0),
-		C.Cheese,
-		DECOR
-	)
-	-- crown
-	post(m, "CrownBand", 0.4, 1.2, at(top, 0, 3.95, -0.2), GOLD, { decor = true, Reflectance = 0.25 })
-	for i = 0, 4 do
-		local angle = math.rad(i * 72)
-		box(
-			m,
-			"CrownSpike",
-			Vector3.new(0.18, 0.5, 0.18),
-			at(top, 0, 4.55, -0.2) * CFrame.Angles(0, angle, 0) * CFrame.new(0, 0, -0.5),
-			GOLD,
-			DECOR
-		)
-	end
-	-- tail curling behind
-	local tail = {
-		Vector3.new(0, 0.5, 1.4),
-		Vector3.new(0.5, 0.6, 1.9),
-		Vector3.new(1.0, 1.0, 2.0),
-		Vector3.new(1.3, 1.6, 1.8),
-	}
-	for i = 1, #tail - 1 do
-		local a = (top * CFrame.new(tail[i])).Position
-		local b = (top * CFrame.new(tail[i + 1])).Position
-		cyl(m, "Tail", (b - a).Magnitude + 0.1, 0.25, CFrame.lookAt((a + b) / 2, b) * ALONG_Z, BRONZE, DECOR)
-	end
+	box(m, "Body", Vector3.new(2.6, 4.2, 2.6), at(top, 0, 2.1, 0), BRONZE, HIDDEN)
+	MeshKit.place(m, Meshes.MouseKing, top)
 	return m
 end
 
@@ -558,14 +419,8 @@ end
 
 function Exhibits.bench(parent: Instance, base: CFrame): Model
 	local m = Build.model(parent, "Bench")
-	box(m, "Seat", Vector3.new(7, 0.6, 2.2), at(base, 0, 1.9, 0), VELVET)
-	box(m, "Frame", Vector3.new(7.2, 0.3, 2.4), at(base, 0, 1.5, 0), C.WoodDark)
-	for _, x in { -3.1, 3.1 } do
-		box(m, "Leg", Vector3.new(0.4, 1.4, 2.0), at(base, x, 0.7, 0), C.WoodDark)
-	end
-	for i = -2, 2 do
-		ball(m, "Button", 0.18, at(base, i * 1.3, 2.2, 0), Color3.fromRGB(110, 20, 30), DECOR)
-	end
+	box(m, "Seat", Vector3.new(7.3, 2.25, 2.5), at(base, 0, 1.13, 0), VELVET, HIDDEN)
+	MeshKit.place(m, Meshes.Bench, base)
 	return m
 end
 

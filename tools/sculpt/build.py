@@ -17,17 +17,23 @@ import time
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 import guards  # noqa: E402
+import props_hall  # noqa: E402
+import props_shop  # noqa: E402
 from mesher import build_part, pack, stats, unpack_preview  # noqa: E402
 
 REPO = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 OUT_DIR = os.path.join(REPO, "src", "server", "World", "Meshes")
 
-MODELS = {g.name: (lambda g=g: guards.sculpt(g)) for g in guards.CAST}
+# every model: name -> (sculpt function, the file it is sculpted in)
+MODELS = {g.name: ((lambda g=g: guards.sculpt(g)), "guards.py") for g in guards.CAST}
+for module in (props_shop, props_hall):
+    for model_name, fn in module.MODELS.items():
+        MODELS[model_name] = (fn, os.path.basename(module.__file__))
 
 
 def build(name: str, preview_dir: str | None):
     t0 = time.time()
-    sc = MODELS[name]()
+    sc = MODELS[name][0]()
     parts_out, preview = [], []
     total_tris = total_bytes = 0
     for part in sc.parts.values():
@@ -168,7 +174,7 @@ def main():
     for name in args.names or list(MODELS):
         sc, parts_out = build(name, args.preview)
         if not args.no_luau:
-            write_luau(name, sc, parts_out, "guards.py")
+            write_luau(name, sc, parts_out, MODELS[name][1])
 
 
 if __name__ == "__main__":

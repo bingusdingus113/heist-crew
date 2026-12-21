@@ -433,3 +433,171 @@ def bumps(freq: float, seed: int = 0):
         return s / 5 * 1.6
 
     return fn
+
+
+# ---------------------------------------------------------------- 2D profiles: lathes and extrusions
+
+
+def polygon2d(points):
+    """The signed distance (negative inside) to a closed 2D polygon, as a function of (x, y)."""
+    v = np.asarray(points, dtype=F)
+    vj = np.roll(v, 1, axis=0)
+    e_all = vj - v
+    ee_all = np.maximum(np.einsum("ij,ij->i", e_all, e_all), 1e-12)
+
+    def f(px, py):
+        d = (px - v[0, 0]) ** 2 + (py - v[0, 1]) ** 2
+        s = np.ones_like(px)
+        for i in range(len(v)):
+            ex, ey = e_all[i]
+            wx, wy = px - v[i, 0], py - v[i, 1]
+            t = np.clip((wx * ex + wy * ey) / ee_all[i], 0.0, 1.0)
+            bx, by = wx - ex * t, wy - ey * t
+            d = np.minimum(d, bx * bx + by * by)
+            c1 = py >= v[i, 1]
+            c2 = py < vj[i, 1]
+            c3 = ex * wy > ey * wx
+            flip = (c1 & c2 & c3) | (~c1 & ~c2 & ~c3)
+            s = np.where(flip, -s, s)
+        return s * np.sqrt(d)
+
+    return f
+
+
+def smooth_profile(points, samples: int = 12):
+    """A smooth curve through 2D points (for lathe and extrude outlines). Use plenty of samples:
+    the outline's corners show up as creases in the shading."""
+    samples = max(samples, 12)
+    pts = catmull_rom([(x, y, 0.0) for x, y in points], samples)
+    return [(float(p[0]), float(p[1])) for p in pts]
+
+
+def lathe(c, profile, R=None, round_r: float = 0.0) -> Shape:
+    """A solid of revolution around its own Y axis. `profile` is a list of (radius, y) points
+    running from the axis at the bottom, out and round, back to the axis at the top. round_r
+    rounds every edge (the profile is shrunk by it first)."""
+    c = vec(c)
+    prof = [(float(r), float(y)) for r, y in profile]
+    # mirror the profile across the axis so the axis itself is no edge
+    right = [(max(r, 0.0), y) for r, y in prof]
+    left = [(-r, y) for r, y in reversed(right)]
+    poly = polygon2d(right + left)
+    Rm = None if R is None else vec(R)
+
+    def f(p):
+        q = p - c
+        if Rm is not None:
+            q = q @ Rm
+        rr = np.sqrt(q[:, 0] ** 2 + q[:, 2] ** 2)
+        return poly(rr, q[:, 1]) - round_r
+
+    rmax = max(r for r, _ in prof) + round_r
+    ys = [y for _, y in prof]
+    lo = vec(-rmax, min(ys) - round_r, -rmax)
+    hi = vec(rmax, max(ys) + round_r, rmax)
+    if Rm is None:
+        return Shape(f, c + lo, c + hi)
+    corners = _corners(lo, hi) @ Rm.T + c
+    return Shape(f, corners.min(axis=0), corners.max(axis=0))
+
+
+def extrude(c, outline, half_depth: float, R=None, round_r: float = 0.0) -> Shape:
+    """A 2D outline (x, y points) pushed out along its own Z by half_depth each way, with edges
+    rounded by round_r (the outline is shrunk by round_r first, so the size stays true)."""
+    c = vec(c)
+    poly = polygon2d(outline)
+    Rm = None if R is None else vec(R)
+    r = round_r
+
+    def f(p):
+        q = p - c
+        if Rm is not None:
+            q = q @ Rm
+        d = poly(q[:, 0], q[:, 1]) + r
+        wz = np.abs(q[:, 2]) - half_depth + r
+        return np.minimum(np.maximum(d, wz), 0) + np.sqrt(np.maximum(d, 0) ** 2 + np.maximum(wz, 0) ** 2) - r
+
+    xs = [x for x, _ in outline]
+    ys = [y for _, y in outline]
+    lo = vec(min(xs), min(ys), -half_depth)
+    hi = vec(max(xs), max(ys), half_depth)
+    if Rm is None:
+        return Shape(f, c + lo, c + hi)
+    corners = _corners(lo, hi) @ Rm.T + c
+    return Shape(f, corners.min(axis=0), corners.max(axis=0))
+
+
+def rect_ring(c, half_x: float, half_y: float, corner: float, tube_r: float, R=None, flat: float = 0.0) -> Shape:
+    """A rounded tube following a rounded rectangle in its own XY plane (a picture-frame
+    moulding). flat squashes the tube's back so it sits flush on a wall (0: round)."""
+    c = vec(c)
+    Rm = None if R is None else vec(R)
+    ix, iy = half_x - corner, half_y - corner
+
+    def f(p):
+        q = p - c
+        if Rm is not None:
+            q = q @ Rm
+        dx = np.abs(q[:, 0]) - ix
+        dy = np.abs(q[:, 1]) - iy
+        outline = np.sqrt(np.maximum(dx, 0) ** 2 + np.maximum(dy, 0) ** 2) + np.minimum(np.maximum(dx, dy), 0) - corner
+        z = q[:, 2]
+        if flat > 0:
+            z = np.where(z > 0, z * (1 + flat * 3), z)
+        return np.sqrt(outline**2 + z**2) - tube_r
+
+    half = vec(half_x + tube_r, half_y + tube_r, tube_r)
+    if Rm is None:
+        return Shape(f, c - half, c + half)
+    ext = np.abs(Rm) @ half
+    return Shape(f, c - ext, c + ext)
+
+
+def repeat_shape(shape_at, positions) -> Shape:
+    """Unions copies of a shape: shape_at(position) gives one copy."""
+    return union(*[shape_at(vec(p)) for p in positions])
+
+
+def fillet(points, radius, samples: int = 6):
+    """Rounds the corners of a 2D polyline with arcs. radius is one radius for every inner
+    corner or one per point (0 keeps a corner sharp); the end points stay as they are."""
+    pts = [np.asarray(p, dtype=np.float64) for p in points]
+    radii = [float(radius)] * len(pts) if np.isscalar(radius) else [float(r) for r in radius]
+    out = [tuple(pts[0])]
+    for i in range(1, len(pts) - 1):
+        p, r = pts[i], radii[i]
+        a = p - pts[i - 1]
+        b = pts[i + 1] - p
+        la, lb = np.linalg.norm(a), np.linalg.norm(b)
+        if r <= 0 or la < 1e-9 or lb < 1e-9:
+            out.append(tuple(p))
+            continue
+        a, b = a / la, b / lb
+        cos_turn = float(np.clip(a @ b, -1, 1))
+        turn = math.acos(cos_turn)  # how far the path turns here
+        if turn < 1e-3:
+            out.append(tuple(p))
+            continue
+        t = r * math.tan(turn / 2)
+        t = min(t, la * 0.5, lb * 0.5)
+        r_eff = t / math.tan(turn / 2)
+        start = p - a * t
+        end = p + b * t
+        # centre: from start, perpendicular to a, towards the inside of the turn
+        cross = a[0] * b[1] - a[1] * b[0]
+        perp = np.array([-a[1], a[0]]) if cross > 0 else np.array([a[1], -a[0]])
+        centre = start + perp * r_eff
+        v0, v1 = start - centre, end - centre
+        ang0 = math.atan2(v0[1], v0[0])
+        ang1 = math.atan2(v1[1], v1[0])
+        d = ang1 - ang0
+        while d > math.pi:
+            d -= 2 * math.pi
+        while d < -math.pi:
+            d += 2 * math.pi
+        n = max(2, int(math.ceil(samples * abs(d) / (math.pi / 2))))
+        for k in range(n + 1):
+            ang = ang0 + d * k / n
+            out.append((centre[0] + r_eff * math.cos(ang), centre[1] + r_eff * math.sin(ang)))
+    out.append(tuple(pts[-1]))
+    return [(float(x), float(y)) for x, y in out]

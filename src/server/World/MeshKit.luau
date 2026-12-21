@@ -168,10 +168,28 @@ end
 
 local warnedBroken = false
 
--- Builds every part of `model` into `parent`, placed so the model's origin sits at `base`.
--- Yields while the meshes are baked. Parts that fail are left out, with one warning.
-function MeshKit.build(parent: Instance, model: ModelData, base: CFrame): { MeshPart }
-	local made = {}
+type Template = {
+	part: MeshPart,
+	centre: Vector3,
+}
+
+-- Each model is baked once; every copy after that is a clone of the first, sharing its mesh.
+local templates: { [ModelData]: { Template } } = {}
+local baking: { [ModelData]: boolean } = {}
+
+local function templatesFor(model: ModelData): { Template }
+	local ready = templates[model]
+	if ready then
+		return ready
+	end
+	if baking[model] then
+		while not templates[model] do
+			task.wait()
+		end
+		return templates[model]
+	end
+	baking[model] = true
+	local list: { Template } = {}
 	for _, data in model.parts do
 		local ok, err = pcall(function()
 			local u = unpack(data.data)
@@ -184,9 +202,7 @@ function MeshKit.build(parent: Instance, model: ModelData, base: CFrame): { Mesh
 			part.Color = Color3.fromRGB(data.color[1], data.color[2], data.color[3])
 			part.Material = (Enum.Material :: any)[data.material]
 			part.Reflectance = data.reflectance or 0
-			part.CFrame = base * CFrame.new(u.centre)
-			part.Parent = parent
-			table.insert(made, part)
+			table.insert(list, { part = part, centre = u.centre })
 		end)
 		if not ok and not warnedBroken then
 			warnedBroken = true
@@ -195,7 +211,52 @@ function MeshKit.build(parent: Instance, model: ModelData, base: CFrame): { Mesh
 			)
 		end
 	end
+	templates[model] = list
+	return list
+end
+
+export type Options = {
+	-- grows or shrinks the whole model evenly
+	scale: number?,
+	-- new colours for some parts, by part name
+	colors: { [string]: Color3 }?,
+}
+
+-- Builds every part of `model` into `parent`, placed so the model's origin sits at `base`.
+-- Yields while the meshes are baked (only the first copy of a model waits for that). Parts that
+-- fail are left out, with one warning.
+function MeshKit.build(parent: Instance, model: ModelData, base: CFrame, options: Options?): { MeshPart }
+	local scale = if options and options.scale then options.scale else 1
+	local colors = if options then options.colors else nil
+	local made = {}
+	for _, t in templatesFor(model) do
+		local part = t.part:Clone()
+		if scale ~= 1 then
+			part.Size = t.part.Size * scale
+		end
+		local tint = colors and colors[part.Name]
+		if tint then
+			part.Color = tint
+		end
+		part.CFrame = base * CFrame.new(t.centre * scale)
+		part.Parent = parent
+		table.insert(made, part)
+	end
 	return made
+end
+
+-- The same as build, without waiting: the model appears as soon as its meshes are ready.
+function MeshKit.place(parent: Instance, model: ModelData, base: CFrame, options: Options?)
+	task.spawn(function()
+		MeshKit.build(parent, model, base, options)
+	end)
+end
+
+-- Where a named anchor of `model` sits in the world, for a model placed at `base`.
+function MeshKit.at(model: ModelData, name: string, base: CFrame, scale: number?): CFrame
+	local spot = MeshKit.anchor(model, name)
+	local s = scale or 1
+	return base * (CFrame.new(spot.Position * s) * spot.Rotation)
 end
 
 return MeshKit

@@ -12,7 +12,6 @@ local Props = require(World.Props)
 
 local C = Build.Palette
 local box, wedge, cyl, ball, post = Build.box, Build.wedge, Build.cylinder, Build.ball, Build.post
-local ALONG_Z = Build.ALONG_Z
 local DECOR = { decor = true }
 local F = Layout.FLOOR
 local ROOM = Layout.Hall
@@ -22,7 +21,6 @@ local BEAM_BOTTOM = TOP - 2.2 -- underside of the beams over the column rows
 local MARBLE = Exhibits.Colors.Marble
 local MARBLE_DARK = Exhibits.Colors.MarbleDark
 local GOLD = Exhibits.Colors.Gold
-local VELVET = Exhibits.Colors.Velvet
 local CARPET = Color3.fromRGB(160, 30, 42)
 local STONE = Color3.fromRGB(206, 194, 170)
 
@@ -326,21 +324,9 @@ local function carpets(parent: Instance)
 		local prev: Vector3? = nil
 		for z = SOUTH - 2, SOUTH - 14, -4 do
 			local p = Vector3.new(x, F, z)
-			post(m, "StanchionFoot", 0.25, 1.2, CFrame.new(p), GOLD)
-			post(m, "Stanchion", 3.2, 0.3, CFrame.new(p), GOLD, { Reflectance = 0.15 })
-			ball(m, "StanchionTop", 0.5, CFrame.new(p + Vector3.new(0, 3.3, 0)), GOLD, DECOR)
+			Exhibits.ropePost(m, CFrame.new(p))
 			if prev then
-				local a = prev + Vector3.new(0, 2.6, 0)
-				local b = p + Vector3.new(0, 2.6, 0)
-				cyl(
-					m,
-					"Rope",
-					(b - a).Magnitude - 0.3,
-					0.22,
-					CFrame.lookAt((a + b) / 2, b) * ALONG_Z,
-					VELVET,
-					DECOR
-				)
+				Exhibits.rope(m, prev, p)
 			end
 			prev = p
 		end

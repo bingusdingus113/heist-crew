@@ -4,11 +4,25 @@
 -- facing -Z (Roblox "forward"). Turn the CFrame to turn the prop.
 
 local Build = require(script.Parent.Build)
+local Exhibits = require(script.Parent.ExhibitProps)
+local MeshKit = require(script.Parent.MeshKit)
+
+-- the sculpted models (tools/sculpt), each a MeshKit.ModelData
+local Meshes = {
+	LittleGouda = require(script.Parent.Meshes.LittleGouda) :: MeshKit.ModelData,
+	ShopCounter = require(script.Parent.Meshes.ShopCounter) :: MeshKit.ModelData,
+	Till = require(script.Parent.Meshes.Till) :: MeshKit.ModelData,
+	ServiceBell = require(script.Parent.Meshes.ServiceBell) :: MeshKit.ModelData,
+	SandwichPlate = require(script.Parent.Meshes.SandwichPlate) :: MeshKit.ModelData,
+	Stool = require(script.Parent.Meshes.Stool) :: MeshKit.ModelData,
+}
 
 local C = Build.Palette
 local box, wedge, cyl, ball, post = Build.box, Build.wedge, Build.cylinder, Build.ball, Build.post
 local ALONG_Z = Build.ALONG_Z
 local DECOR = { decor = true }
+-- an invisible stand-in that players bump into, under a sculpted model
+local HIDDEN = { Transparency = 1, CastShadow = false, CanQuery = false, CanTouch = false }
 
 local Props = {}
 
@@ -256,88 +270,44 @@ end
 ---------------------------------------------------------------------------
 function Props.counter(parent: Instance, base: CFrame): Model
 	local m = Build.model(parent, "ShopCounter")
-	local body = box(
-		m,
-		"Body",
-		Vector3.new(14, 2.9, 3),
-		at(base, 0, 1.95, 0),
-		C.Wood,
-		{ Material = Enum.Material.WoodPlanks }
-	)
-	box(m, "Kick", Vector3.new(13.6, 0.5, 2.7), at(base, 0, 0.25, 0.1), C.Black)
-	box(m, "Top", Vector3.new(14.6, 0.4, 3.6), at(base, 0, 3.6, 0), C.WoodDark)
-	for i = -1, 1 do
-		box(m, "Panel", Vector3.new(3.8, 1.9, 0.1), at(base, i * 4.4, 1.95, -1.52), C.WoodLight, DECOR)
-		box(m, "PanelInset", Vector3.new(3.2, 1.4, 0.1), at(base, i * 4.4, 1.95, -1.56), C.Wood, DECOR)
-	end
-	local front = box(m, "FrontSign", Vector3.new(4, 0.8, 0.1), at(base, 0, 2.95, -1.6), C.Cheese, DECOR)
-	Build.text(front, Enum.NormalId.Front, "PAY HERE", { color = C.RedDark })
+	local counter = Meshes.ShopCounter
+	-- what players bump into: the counter and the stool, as plain boxes
+	local body = box(m, "Body", Vector3.new(14.6, 3.8, 3.6), at(base, 0, 1.9, -0.08), C.Wood, HIDDEN)
+	box(m, "StoolBody", Vector3.new(2, 3.35, 2), at(base, -1, 1.68, 3), C.Red, HIDDEN)
+	MeshKit.place(m, counter, base)
 
-	-- Till
-	local till = at(base, 3.5, 3.8, 0.3)
-	box(m, "TillBase", Vector3.new(2.4, 0.7, 2), till * CFrame.new(0, 0.35, 0), C.Charcoal)
-	box(m, "TillDrawer", Vector3.new(2.2, 0.3, 0.1), till * CFrame.new(0, 0.3, -1.02), C.Steel, DECOR)
-	wedge(
+	local plaque = box(
 		m,
-		"TillKeys",
-		Vector3.new(2.2, 0.5, 1.2),
-		till * CFrame.new(0, 0.95, 0.2) * CFrame.Angles(0, math.pi, 0),
-		C.Steel,
-		DECOR
+		"PayHere",
+		Vector3.new(2.4, 0.62, 0.02),
+		MeshKit.at(counter, "PayHere", base),
+		C.Cheese,
+		{ decor = true, Transparency = 1, CastShadow = false }
 	)
-	box(m, "TillNeck", Vector3.new(0.3, 0.8, 0.3), till * CFrame.new(0, 1.3, 0.7), C.Charcoal, DECOR)
-	local screen =
-		box(m, "TillScreen", Vector3.new(1.6, 0.8, 0.15), till * CFrame.new(0, 1.9, 0.7), C.Black, DECOR)
+	Build.text(plaque, Enum.NormalId.Front, "PAY HERE", { color = C.RedDark, font = Enum.Font.FredokaOne })
+
+	-- on the counter top: the till, the bell and Gary's spare sandwich
+	local top = at(base, 0, 3.8, 0)
+	local till = top * CFrame.new(3.5, 0, 0.3)
+	MeshKit.place(m, Meshes.Till, till)
+	local screen = box(
+		m,
+		"TillScreen",
+		Vector3.new(1.25, 0.56, 0.02),
+		MeshKit.at(Meshes.Till, "Screen", till),
+		C.Black,
+		{ decor = true, Transparency = 1, CastShadow = false }
+	)
 	Build.text(
 		screen,
 		Enum.NormalId.Front,
 		"$0.00",
 		{ color = Color3.fromRGB(120, 255, 140), font = Enum.Font.RobotoMono }
 	)
-
-	-- Bell
-	local bell = at(base, 0.8, 3.8, -0.4)
-	post(m, "BellBase", 0.15, 0.9, bell, C.Black, DECOR)
-	ball(m, "Bell", 0.7, bell * CFrame.new(0, 0.35, 0), C.Brass, { decor = true, Reflectance = 0.2 })
-
-	-- Gary's sandwich on a plate
-	local plate = at(base, -3.5, 3.8, 0)
-	post(m, "Plate", 0.1, 2.2, plate, C.White, DECOR)
-	local layers = {
-		{ "BreadBottom", 0.25, C.WoodLight },
-		{ "Lettuce", 0.1, C.LeafLight },
-		{ "Cheese", 0.12, C.Cheese },
-		{ "Tomato", 0.12, C.Red },
-		{ "BreadTop", 0.3, C.WoodLight },
-	}
-	local y = 0.1
-	for index, layer in layers do
-		local name, h, colour = layer[1] :: string, layer[2] :: number, layer[3] :: Color3
-		local width = if name == "Lettuce" or name == "Cheese" then 1.6 else 1.45
-		box(
-			m,
-			name,
-			Vector3.new(width, h, 1.1),
-			plate * CFrame.new(0, y + h / 2, 0) * CFrame.Angles(0, math.rad(index * 4), 0),
-			colour,
-			DECOR
-		)
-		y += h
-	end
-
-	-- Stool behind the counter
-	local stool = at(base, -1, 0, 3)
-	for _, offset in
-		{
-			Vector3.new(-0.6, 0, -0.6),
-			Vector3.new(0.6, 0, -0.6),
-			Vector3.new(-0.6, 0, 0.6),
-			Vector3.new(0.6, 0, 0.6),
-		}
-	do
-		post(m, "StoolLeg", 3, 0.2, stool * CFrame.new(offset), C.Charcoal, DECOR)
-	end
-	post(m, "StoolSeat", 0.35, 2, stool * CFrame.new(0, 3, 0), C.Red)
+	MeshKit.place(m, Meshes.ServiceBell, top * CFrame.new(0.8, 0, -0.4))
+	MeshKit.place(m, Meshes.SandwichPlate, top * CFrame.new(-3.5, 0, 0) * CFrame.Angles(0, math.rad(-15), 0))
+	-- the stool behind the counter
+	MeshKit.place(m, Meshes.Stool, at(base, -1, 0, 3))
 
 	m.PrimaryPart = body
 	return m
@@ -348,30 +318,31 @@ end
 ---------------------------------------------------------------------------
 function Props.cheeseDisplay(parent: Instance, base: CFrame, plaque: string): Model
 	local m = Build.model(parent, "CheeseDisplay")
-	local plinth = box(m, "Plinth", Vector3.new(4.4, 3, 4.4), at(base, 0, 1.5, 0), C.Ivory)
-	box(m, "PlinthBase", Vector3.new(5, 0.5, 5), at(base, 0, 0.25, 0), C.ConcreteLight)
-	box(m, "PlinthTop", Vector3.new(4.9, 0.3, 4.9), at(base, 0, 3.15, 0), C.ConcreteLight)
+	local data = Meshes.LittleGouda
+	local plinth = box(m, "Plinth", Vector3.new(5, 3.3, 5), at(base, 0, 1.65, 0), C.Ivory, HIDDEN)
+	box(m, "Wheel", Vector3.new(4, 4.2, 2), at(base, 0, 5.4, 0), C.Rind, HIDDEN)
+	MeshKit.place(m, data, base)
+	local size = MeshKit.anchorSize(data, "Plaque")
 	local brass = box(
 		m,
 		"Plaque",
-		Vector3.new(2.6, 0.8, 0.08),
-		at(base, 0, 2.1, -2.24),
+		Vector3.new(size[1], size[2], 0.02),
+		MeshKit.at(data, "Plaque", base),
 		C.Brass,
-		{ decor = true, Reflectance = 0.15 }
+		{ decor = true, Transparency = 1, CastShadow = false }
 	)
 	Build.text(brass, Enum.NormalId.Front, plaque, { color = C.Black, font = Enum.Font.Merriweather })
+	local label = box(
+		m,
+		"Label",
+		Vector3.new(1.1, 1.1, 0.02),
+		MeshKit.at(data, "Label", base),
+		C.Cream,
+		{ decor = true, Transparency = 1, CastShadow = false }
+	)
+	Build.text(label, Enum.NormalId.Front, "GOUDA", { color = C.RedDark, font = Enum.Font.FredokaOne })
 
-	-- the wheel stands on its edge facing the visitor, in a little wooden cradle
-	box(m, "Cradle", Vector3.new(3, 0.4, 1.6), at(base, 0, 3.5, 0), C.WoodDark)
-	for _, x in { -1.3, 1.3 } do
-		box(m, "CradleArm", Vector3.new(0.4, 1.1, 1.6), at(base, x, 4.1, 0), C.WoodDark, DECOR)
-	end
-	local wheel = at(base, 0, 5.4, 0) * ALONG_Z
-	cyl(m, "Rind", 1.8, 3.9, wheel, C.Rind)
-	cyl(m, "Face", 1.86, 3.4, wheel, C.Cheese, DECOR)
-	cyl(m, "Label", 1.9, 1.3, wheel, C.Wax, DECOR)
-
-	-- rope posts and velvet ropes
+	-- rope posts and velvet ropes, open at the back
 	local corners = {
 		Vector3.new(-3.6, 0, -3.6),
 		Vector3.new(3.6, 0, -3.6),
@@ -379,22 +350,12 @@ function Props.cheeseDisplay(parent: Instance, base: CFrame, plaque: string): Mo
 		Vector3.new(-3.6, 0, 3.6),
 	}
 	for i, corner in corners do
-		local p = at(base, corner.X, 0, corner.Z)
-		post(m, "PostFoot", 0.2, 1.1, p, C.Brass, { Reflectance = 0.15 })
-		post(m, "Post", 3, 0.3, p, C.Brass, { Reflectance = 0.15 })
-		ball(m, "PostTop", 0.55, p * CFrame.new(0, 3.1, 0), C.Brass, { decor = true, Reflectance = 0.15 })
-		local nextCorner = corners[i % #corners + 1]
-		if i ~= 4 then -- leave the back open
-			local a = (base * CFrame.new(corner.X, 2.6, corner.Z)).Position
-			local b = (base * CFrame.new(nextCorner.X, 2.6, nextCorner.Z)).Position
-			cyl(
+		Exhibits.ropePost(m, at(base, corner.X, 0, corner.Z))
+		if i ~= 4 then
+			Exhibits.rope(
 				m,
-				"Rope",
-				(b - a).Magnitude - 0.3,
-				0.22,
-				CFrame.lookAt((a + b) / 2, b) * ALONG_Z,
-				C.RedDark,
-				DECOR
+				(base * CFrame.new(corner)).Position,
+				(base * CFrame.new(corners[i + 1])).Position
 			)
 		end
 	end

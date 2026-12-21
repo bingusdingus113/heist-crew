@@ -29,6 +29,7 @@ from kit import (
     surface_hit,
 )
 from mesher import Part, Piece
+from model import Sculpt
 from sdf import (
     F,
     Shape,
@@ -116,27 +117,6 @@ class Rig:
         self.w = g.width
         self.hipx = 0.4 * min(max(g.width, 0.85), 1.2)
         self.cap = self.hc + 0.47 * g.head  # bottom of the cap band
-
-
-class Sculpt:
-    """Collects pieces into parts, one part per colour and material."""
-
-    def __init__(self):
-        self.parts: dict[str, Part] = {}
-        self.anchors: dict[str, dict] = {}
-
-    def add(self, part: str, color, shape: Shape, h=0.03, tris=None, density=220.0, material="SmoothPlastic", reflectance=0.0, frame=None):
-        p = self.parts.get(part)
-        if p is None:
-            p = Part(part, tuple(int(c) for c in color), material, [], reflectance)
-            self.parts[part] = p
-        p.pieces.append(Piece(shape, h, tris, density, frame))
-
-    def anchor(self, name: str, pos, look=(0, 0, -1), up=(0, 1, 0), size=None):
-        a = {"pos": [float(x) for x in pos], "look": [float(x) for x in normalize(look)], "up": [float(x) for x in normalize(up)]}
-        if size is not None:
-            a["size"] = [float(x) for x in size]
-        self.anchors[name] = a
 
 
 # ------------------------------------------------------------------ body
