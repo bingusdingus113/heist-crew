@@ -361,9 +361,12 @@ function Props.cheeseDisplay(parent: Instance, base: CFrame, plaque: string): Mo
 	)
 	Build.text(brass, Enum.NormalId.Front, plaque, { color = C.Black, font = Enum.Font.Merriweather })
 
-	-- the wheel stands on its edge in a little cradle
-	box(m, "Cradle", Vector3.new(1.4, 0.4, 3), at(base, 0, 3.5, 0), C.WoodDark)
-	local wheel = at(base, 0, 5.4, 0)
+	-- the wheel stands on its edge facing the visitor, in a little wooden cradle
+	box(m, "Cradle", Vector3.new(3, 0.4, 1.6), at(base, 0, 3.5, 0), C.WoodDark)
+	for _, x in { -1.3, 1.3 } do
+		box(m, "CradleArm", Vector3.new(0.4, 1.1, 1.6), at(base, x, 4.1, 0), C.WoodDark, DECOR)
+	end
+	local wheel = at(base, 0, 5.4, 0) * ALONG_Z
 	cyl(m, "Rind", 1.8, 3.9, wheel, C.Rind)
 	cyl(m, "Face", 1.86, 3.4, wheel, C.Cheese, DECOR)
 	cyl(m, "Label", 1.9, 1.3, wheel, C.Wax, DECOR)
