@@ -6,6 +6,7 @@
 --   Rooms/*.luau      what is inside each room
 --   Exterior.luau     dock, plaza, alley, street, rooftops
 --   Backdrop.luau     the town around it all, and the invisible walls at the edges of the map
+--   Cast.luau         the three guards, posed at their posts until the guard AI replaces them
 
 local Lighting = game:GetService("Lighting")
 local Workspace = game:GetService("Workspace")
@@ -13,6 +14,7 @@ local Workspace = game:GetService("Workspace")
 local World = script.Parent
 local Backdrop = require(World.Backdrop)
 local Build = require(World.Build)
+local Cast = require(World.Cast)
 local Exterior = require(World.Exterior)
 local Shell = require(World.Shell)
 local Rooms = World.Rooms
@@ -113,6 +115,7 @@ function Museum.build()
 	end
 	Exterior.build(root)
 	Backdrop.build(root)
+	Cast.build(root)
 	applyNightLighting()
 
 	local parts, lights = 0, 0

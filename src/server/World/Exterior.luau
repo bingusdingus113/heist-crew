@@ -791,8 +791,8 @@ local function plaza(parent: Instance)
 			C.Cheese
 		)
 	end
-	-- a poster board for the Grand Gouda
-	local board = CFrame.new(70, F, 40) * yaw(25)
+	-- a poster board for the Grand Gouda, read by anyone walking over from the street or the dock
+	local board = CFrame.new(70, F, 40) * yaw(155)
 	for _, x in { -2.4, 2.4 } do
 		post(m, "BoardLeg", 5, 0.4, board * CFrame.new(x, 0, 0), C.Charcoal)
 	end
@@ -802,6 +802,12 @@ local function plaza(parent: Instance)
 		Enum.NormalId.Front,
 		"🧀 THE GRAND GOUDA 🧀\nOne night only!\nDo NOT steal.",
 		{ color = C.Cheese }
+	)
+	Build.text(
+		poster,
+		Enum.NormalId.Back,
+		"THE BIG CHEESE MUSEUM\nOpen 9 till 5\n(closed at night, obviously)",
+		{ color = C.Cream }
 	)
 	-- floodlights washing the facade
 	for _, x in { 70, 140 } do
@@ -1292,6 +1298,57 @@ local function catwalkDeck(
 	end
 end
 
+-- A stone balustrade along the Hall's roof edge: a run of balusters between piers, from pier `a` to
+-- pier `b` (both centres). `y` is the top of the cornice it stands on.
+local function balustrade(parent: Instance, a: Vector3, b: Vector3, y: number, skipFirst: boolean?)
+	local flatA = Vector3.new(a.X, 0, a.Z)
+	local flatB = Vector3.new(b.X, 0, b.Z)
+	local length = (flatB - flatA).Magnitude
+	local dir = (flatB - flatA).Unit
+	local rot = CFrame.lookAt(Vector3.zero, dir)
+	local function at(s: number, height: number): CFrame
+		local p = flatA + dir * s
+		return CFrame.new(p.X, height, p.Z) * rot
+	end
+	local smooth = { decor = true }
+	local base, railY = y + 0.45, y + 1.95 -- top of the base, bottom of the rail
+	box(parent, "BalustradeBase", Vector3.new(1.1, 0.5, length), at(length / 2, y + 0.2), STONE, smooth)
+	box(parent, "BalustradeRail", Vector3.new(1.2, 0.4, length), at(length / 2, railY + 0.2), STONE, smooth)
+	local bays = math.max(1, math.round(length / 9.5))
+	local bay = length / bays
+	for i = 0, bays do
+		if not (i == 0 and skipFirst) then
+			local s = i * bay
+			box(
+				parent,
+				"Pier",
+				Vector3.new(1.3, railY + 0.4 - (y - 0.05), 1.3),
+				at(s, (y - 0.05 + railY + 0.4) / 2),
+				STONE,
+				smooth
+			)
+			box(parent, "PierCap", Vector3.new(1.55, 0.25, 1.55), at(s, railY + 0.525), STONE_DARK, smooth)
+		end
+		if i < bays then
+			local clear = bay - 1.3
+			local count = math.max(1, math.floor(clear / 1.15))
+			local step = clear / count
+			for k = 1, count do
+				local s = i * bay + 0.65 + step * (k - 0.5)
+				post(parent, "Baluster", railY - base, 0.5, at(s, base), STONE, smooth)
+			end
+		end
+	end
+end
+
+-- A stone urn on top of a balustrade pier (`top` is the top of the pier's cap).
+local function urn(parent: Instance, x: number, z: number, top: number)
+	local smooth = { decor = true }
+	post(parent, "UrnFoot", 0.3, 0.75, CFrame.new(x, top, z), STONE_DARK, smooth)
+	ball(parent, "Urn", 1.15, CFrame.new(x, top + 0.8, z), STONE, smooth)
+	ball(parent, "UrnFinial", 0.4, CFrame.new(x, top + 1.5, z), STONE_DARK, smooth)
+end
+
 local function roofs(parent: Instance)
 	local m = Build.model(parent, "Rooftops")
 	local giftRoof = F + Layout.GiftShop.height + 0.9
@@ -1311,6 +1368,31 @@ local function roofs(parent: Instance)
 	vent(m, CFrame.new(130, hallRoof, 2))
 	vent(m, CFrame.new(46, staffRoof, -56))
 	vent(m, CFrame.new(76, staffRoof, -60))
+	-- a balustrade all round the Hall's roof, broken only by the portico's pediment
+	local rail = Build.model(m, "Balustrade")
+	local corniceTop = F + Layout.Hall.height + 0.95
+	local west, east, south, north = 29.7, 140.3, 10.3, -46.3
+	local pedimentWest, pedimentEast = 82.9, 121.1
+	-- (each run skips its first pier where the run before it already stands one there)
+	balustrade(rail, Vector3.new(west, 0, south), Vector3.new(pedimentWest, 0, south), corniceTop, true)
+	balustrade(rail, Vector3.new(pedimentEast, 0, south), Vector3.new(east, 0, south), corniceTop)
+	balustrade(rail, Vector3.new(east, 0, south), Vector3.new(east, 0, north), corniceTop, true)
+	balustrade(rail, Vector3.new(east, 0, north), Vector3.new(west, 0, north), corniceTop, true)
+	balustrade(rail, Vector3.new(west, 0, north), Vector3.new(west, 0, south), corniceTop, true)
+	local capTop = corniceTop + 2.6
+	for _, spot in
+		{
+			{ west, south },
+			{ east, south },
+			{ east, north },
+			{ west, north },
+			{ pedimentWest, south },
+			{ pedimentEast, south },
+		}
+	do
+		urn(rail, spot[1], spot[2], capTop)
+	end
+
 	-- satellite dish on the gift shop
 	local dish = CFrame.new(20, giftRoof, -24)
 	post(m, "DishPost", 2, 0.4, dish, C.Steel)

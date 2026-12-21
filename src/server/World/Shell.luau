@@ -116,6 +116,12 @@ Shell.Finish = {
 		material = Enum.Material.Limestone,
 		exterior = true,
 		plinth = Color3.fromRGB(176, 166, 146),
+		-- a rusticated base under a sill-height band, and a thin band above the window hoods
+		courses = { 2.65, 3.9, 5.15 },
+		courseColor = Color3.fromRGB(190, 178, 154),
+		belt = 6.85,
+		upperBand = 22,
+		bandColor = Color3.fromRGB(204, 192, 168),
 		trim = Color3.fromRGB(176, 166, 146),
 	} :: Finish,
 	Concrete = {
@@ -279,6 +285,24 @@ local function buildWalls(parent: Instance)
 	end
 	facing("HallFacing", 29.3, 29.5, -46.5, 10.5, F + 16.9, F + 24, Fin.Stone) -- above the gift shop and Stinky roofs
 	facing("HallFacing", 30.5, 92, -46.7, -46.5, F + 14.9, F + 24, Fin.Stone) -- above the staff roof
+	-- the corner where those two meet (inset a hair so no face lies flush with theirs)
+	facing("HallFacing", 29.32, 30.5, -46.68, -46, F + 14.9, F + 24, Fin.Stone)
+	-- the front's upper stone band carries on round the facings above the lower roofs
+	local band = Fin.Stone.bandColor or Fin.Stone.color
+	local bandTop = F + (Fin.Stone.upperBand or 22)
+	local function bandRun(x0: number, x1: number, z0: number, z1: number)
+		box(
+			walls,
+			"StringCourse",
+			Vector3.new(x1 - x0, 0.4, z1 - z0),
+			CFrame.new((x0 + x1) / 2, bandTop - 0.2, (z0 + z1) / 2),
+			band,
+			DECOR
+		)
+	end
+	bandRun(29.14, 30.02, 10.5, 10.66) -- round the front corner
+	bandRun(29.14, 29.3, -46.86, 10.66) -- west, above the gift shop and Stinky Room
+	bandRun(29.14, 92, -46.86, -46.7) -- north, above the staff wing
 	facing("StinkyFacing", 30.5, 30.7, -82.5, -46.5, F + 14.9, F + 16, Fin.Brick) -- above the staff roof
 	facing("VaultFacing", 91.8, 92, -82, -66, F + 14.9, F + 18, Fin.Concrete)
 	facing("CorridorFacing", 91.8, 92, -66, -46.5, F + 12.9, F + 14, Fin.Concrete)

@@ -20,6 +20,11 @@ export type Finish = {
 	crown: Color3?, -- trim where the wall meets the ceiling
 	crownAt: number?, -- height of that ceiling above the wall's bottom (defaults to the wall's top)
 	plinth: Color3?, -- stone band along the bottom of outside walls
+	courses: { number }?, -- heights of thin stone joints across outside walls (banded rustication)
+	courseColor: Color3?,
+	belt: number?, -- top of a projecting stone band at sill height
+	upperBand: number?, -- top of a thinner stone band higher up
+	bandColor: Color3?, -- colour of the belt and string bands (defaults to the plinth colour)
 	trim: Color3?, -- door frame colour
 }
 
@@ -136,7 +141,8 @@ function Arch.wall(
 				for _, op in ops do
 					local o0 = op.at - op.width / 2
 					local bottom = op.bottom or 0
-					if bottom < yb - y0 then -- this trim height is cut by the opening
+					-- an opening cuts the trim only where the two overlap in height (frame head included)
+					if bottom < yb - y0 and bottom + op.height + 0.8 > ya - y0 then
 						table.insert(pieces, { c, o0 - cut })
 						c = op.at + op.width / 2 + cut
 					end
@@ -159,6 +165,38 @@ function Arch.wall(
 		end
 		if finish.plinth then
 			trimRuns("Plinth", 0.15, 0.3, y0, y0 + 1.4, finish.plinth, false)
+		end
+		if finish.courses then
+			-- joints sit half in the wall's skin, so only a sliver stands proud of the face
+			for _, h in finish.courses do
+				if h < height then
+					trimRuns(
+						"Course",
+						0,
+						0.1,
+						y0 + h - 0.07,
+						y0 + h + 0.07,
+						finish.courseColor or finish.color,
+						false
+					)
+				end
+			end
+		end
+		local band = finish.bandColor or finish.plinth or finish.color
+		-- (the belt stands a little less proud than a door frame, so its ends hide inside the jambs)
+		if finish.belt and finish.belt < height then
+			trimRuns("Belt", 0.09, 0.18, y0 + finish.belt - 0.55, y0 + finish.belt, band, false)
+		end
+		if finish.upperBand and finish.upperBand < height then
+			trimRuns(
+				"StringCourse",
+				0.08,
+				0.16,
+				y0 + finish.upperBand - 0.4,
+				y0 + finish.upperBand,
+				band,
+				false
+			)
 		end
 		if finish.wainscot then
 			local h = finish.wainscotHeight or 4.6

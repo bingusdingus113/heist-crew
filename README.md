@@ -49,13 +49,14 @@ Rojo only manages these three folders, plus one setting: it switches `Lighting.T
 
 Press Play and the full first heist map is built around you at night. Nothing can be picked up or broken yet; this build is about how the map looks and how the routes fit together.
 
-- **Gift Shop** (west, front): where the dock door leads in. Shelves, counter, claw machine, fuse box.
+- **Gift Shop** (west, front): where the dock door leads in. Shelves, counter, claw machine, fuse box, a T-shirt wall, a cheese photo board to stick your face through, a fridge of chilled cheese and a bin of plush Garys.
 - **Hall of Cheeses** (the big middle room): colonnade, glass lantern skylight, six exhibits on pedestals, paintings, info desk, chandeliers, the hatch down to the cellar, and the red fire-exit door to the dock.
 - **Stinky Room** (behind the gift shop): aging racks, the Ancient Brie under a glass dome, gas masks, and a climbing wall up to its skylight and the roof.
 - **Staff wing** (behind the hall): break room, locker room, curator's office, storage, and the **back entrance**: a staff door to the back alley, propped open with a cheese wedge.
 - **Laser corridor and Vault** (east): four laser gates, the round vault door (open), the **Grand Gouda** on its plinth under a skylight, deposit boxes and gold cheese.
 - **Cellar and Security Room** (under the hall, down the hatch ladder): barrels, old exhibits, the boiler, and the guard's camera monitors with the CAMERAS ON/OFF lever.
 - **Outside**: loading dock with the van (you start here), the front plaza with the columned entrance and cheese fountain, the side path, the back alley, the service yard, the street with nine shops, and a rooftop catwalk from the Stinky Room roof to the vault skylight.
+- **The guards**: Gary behind the gift shop counter eating his sandwich, and his cousins Barry (flashlight, mid-yawn) and Larry (admiring the Portrait of a Cheddar) in the Hall. They stand still for now; the guard AI will take their places.
 - **The town around it** (scenery you can't reach): rows of houses and flats on every side, the Gouda & Gouder cheese factory with its smoking chimney behind the back alley, a diner, mini mart, laundromat and locksmith on the street corners, roadworks closing the street at both ends (a burst fondue main, and a runaway giant cheese), the Roquefort cinema and the town hall clock tower at the far ends, and a skyline beyond. Invisible walls keep players on the grounds and the street.
 
 How it is built (all of it runs when you press Play; it does not appear in Edit mode):
@@ -68,6 +69,7 @@ How it is built (all of it runs when you press Play; it does not appear in Edit 
 | `World/Rooms/*.luau` | One file per room with everything inside it |
 | `World/Exterior.luau` | Everything outside, including the street, the alley and the roof catwalk |
 | `World/Backdrop.luau` | The town around the map, and the invisible walls at its edges |
+| `World/Cast.luau` | The three guards, posed at their posts (each tagged with a `GuardName` attribute for the guard AI) |
 | `World/Props.luau`, `World/ExhibitProps.luau` | Reusable models: van, shelves, crates, pedestals, cheeses, paintings, cameras |
 | `World/Build.luau`, `World/Arch.luau` | Helpers for parts and for walls with door and window holes |
 
