@@ -8,10 +8,21 @@ local World = script.Parent.Parent
 local Build = require(World.Build)
 local Exhibits = require(World.ExhibitProps)
 local Layout = require(World.Layout)
+local MeshKit = require(World.MeshKit)
 local Props = require(World.Props)
 
+-- the sculpted furniture (tools/sculpt/props_gallery.py, props_shop.py)
+local Meshes = {
+	InfoDesk = require(World.Meshes.InfoDesk) :: MeshKit.ModelData,
+	WetFloorSign = require(World.Meshes.WetFloorSign) :: MeshKit.ModelData,
+	MopBucket = require(World.Meshes.MopBucket) :: MeshKit.ModelData,
+	ServiceBell = require(World.Meshes.ServiceBell) :: MeshKit.ModelData,
+}
+-- an invisible stand-in that players bump into, under a sculpted model
+local HIDDEN = { Transparency = 1, CastShadow = false, CanQuery = false, CanTouch = false }
+
 local C = Build.Palette
-local box, wedge, cyl, ball, post = Build.box, Build.wedge, Build.cylinder, Build.ball, Build.post
+local box, wedge, cyl, post = Build.box, Build.wedge, Build.cylinder, Build.post
 local DECOR = { decor = true }
 local F = Layout.FLOOR
 local ROOM = Layout.Hall
@@ -671,98 +682,37 @@ end
 ---------------------------------------------------------------------------
 local function infoDesk(parent: Instance, base: CFrame)
 	local m = Build.model(parent, "InfoDesk")
-	box(m, "Body", Vector3.new(9, 3.4, 2.6), base * CFrame.new(0, 1.7, 0), C.WoodDark, {
-		Material = Enum.Material.Wood,
+	local data = Meshes.InfoDesk
+	box(m, "Body", Vector3.new(9.6, 3.7, 3.2), base * CFrame.new(0, 1.85, 0), C.WoodDark, HIDDEN)
+	box(m, "Chair", Vector3.new(1.9, 2.2, 1.9), base * CFrame.new(0, 1.1, 2.6), C.Navy, HIDDEN)
+	MeshKit.place(m, data, base)
+	MeshKit.place(m, Meshes.ServiceBell, base * CFrame.new(-3, 3.7, -0.7))
+	Exhibits.writeOn(m, data, "Sign", base, "INFORMATION", { color = C.Cheese })
+	Exhibits.writeOn(m, data, "Note", base, "LOST & FOUND:\n1 sock", {
+		color = C.Black,
+		font = Enum.Font.PermanentMarker,
 	})
-	box(m, "Top", Vector3.new(9.6, 0.3, 3.2), base * CFrame.new(0, 3.55, 0), MARBLE, {
-		Material = Enum.Material.Marble,
-	})
-	box(m, "Kick", Vector3.new(8.6, 0.4, 2.2), base * CFrame.new(0, 0.2, 0.1), C.Black, DECOR)
-	box(m, "Trim", Vector3.new(9.1, 0.25, 2.7), base * CFrame.new(0, 3.2, 0), GOLD, DECOR)
-	local front =
-		box(m, "FrontPanel", Vector3.new(7, 1.6, 0.1), base * CFrame.new(0, 2, -1.32), C.Navy, DECOR)
-	Build.text(front, Enum.NormalId.Front, "INFORMATION", { color = C.Cheese })
-	post(m, "Bell", 0.2, 0.7, base * CFrame.new(-3, 3.7, -0.7), GOLD, DECOR)
-	ball(m, "BellDome", 0.6, base * CFrame.new(-3, 3.95, -0.7), GOLD, DECOR)
-	for i = -1, 1 do
-		box(
-			m,
-			"Brochure",
-			Vector3.new(0.5, 0.9, 0.06),
-			base * CFrame.new(2.8 + i * 0.6, 4.15, -0.8) * CFrame.Angles(math.rad(-14), 0, 0),
-			if i == 0 then C.Cheese else C.Sky,
-			DECOR
-		)
-	end
-	box(m, "BrochureStand", Vector3.new(2, 0.5, 0.6), base * CFrame.new(2.8, 3.95, -0.7), C.WoodLight, DECOR)
-	local note = box(
-		m,
-		"Note",
-		Vector3.new(2.2, 1.4, 0.05),
-		base * CFrame.new(-0.6, 4.4, -0.2) * CFrame.Angles(math.rad(-15), 0, 0),
-		C.Cream,
-		DECOR
-	)
-	Build.text(
-		note,
-		Enum.NormalId.Front,
-		"LOST & FOUND:\n1 sock",
-		{ color = C.Black, font = Enum.Font.PermanentMarker }
-	)
-	box(m, "Monitor", Vector3.new(2.2, 1.5, 0.2), base * CFrame.new(1.4, 4.6, 0.8), C.Charcoal, DECOR)
-	box(m, "MonitorStand", Vector3.new(0.3, 0.8, 0.3), base * CFrame.new(1.4, 3.9, 0.9), C.Charcoal, DECOR)
-	-- a chair behind the desk
-	local chair = base * CFrame.new(0, 0, 2.6) * FACE_SOUTH
-	box(m, "ChairSeat", Vector3.new(2, 0.4, 2), chair * CFrame.new(0, 2, 0), C.Navy)
-	box(m, "ChairBack", Vector3.new(2, 2.2, 0.3), chair * CFrame.new(0, 3.2, 0.9), C.Navy, DECOR)
-	post(m, "ChairPost", 1.8, 0.3, chair, C.Charcoal, DECOR)
 	return m
 end
 
 local function wetFloorSign(parent: Instance, base: CFrame)
 	local m = Build.model(parent, "WetFloorSign")
-	for _, side in { -1, 1 } do
-		local board = box(
-			m,
-			"Board",
-			Vector3.new(1.6, 2.6, 0.1),
-			base * CFrame.new(0, 1.25, side * 0.4) * CFrame.Angles(math.rad(side * 14), 0, 0),
-			C.Stripe
-		)
-		Build.text(
-			board,
-			if side == -1 then Enum.NormalId.Front else Enum.NormalId.Back,
-			"CAUTION\nWET FLOOR\n(cheese juice)",
-			{ color = C.Black, font = Enum.Font.GothamBlack }
-		)
+	local data = Meshes.WetFloorSign
+	box(m, "Boards", Vector3.new(1.6, 2.6, 1.3), base * CFrame.new(0, 1.3, 0), C.Stripe, HIDDEN)
+	MeshKit.place(m, data, base)
+	for _, face in { "FaceFront", "FaceBack" } do
+		Exhibits.writeOn(m, data, face, base, "CAUTION\nWET FLOOR\n(cheese juice)", {
+			color = C.Black,
+			font = Enum.Font.GothamBlack,
+		})
 	end
 	return m
 end
 
 local function mopBucket(parent: Instance, base: CFrame)
 	local m = Build.model(parent, "MopBucket")
-	box(m, "Bucket", Vector3.new(1.8, 1.4, 1.4), base * CFrame.new(0, 0.9, 0), C.Stripe)
-	box(
-		m,
-		"Water",
-		Vector3.new(1.6, 0.1, 1.2),
-		base * CFrame.new(0, 1.55, 0),
-		Color3.fromRGB(150, 170, 120),
-		DECOR
-	)
-	for _, x in { -0.7, 0.7 } do
-		for _, z in { -0.5, 0.5 } do
-			ball(m, "Wheel", 0.3, base * CFrame.new(x, 0.15, z), C.Black, DECOR)
-		end
-	end
-	box(
-		m,
-		"MopHandle",
-		Vector3.new(0.2, 5, 0.2),
-		base * CFrame.new(0.3, 3.2, 0.1) * CFrame.Angles(0, 0, math.rad(-12)),
-		C.WoodLight,
-		DECOR
-	)
+	box(m, "Bucket", Vector3.new(2, 1.65, 1.6), base * CFrame.new(0, 0.83, 0), C.Stripe, HIDDEN)
+	MeshKit.place(m, Meshes.MopBucket, base)
 	return m
 end
 

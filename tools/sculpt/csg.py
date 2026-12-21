@@ -140,7 +140,7 @@ def band_mesh(points, width: float, thickness: float, up=(0, 1, 0), samples: int
 
 
 def _grid_normals(P: np.ndarray, closed_u: bool) -> np.ndarray:
-    rows, cols = P.shape[0], P.shape[1]
+    rows = P.shape[0]
     if closed_u:
         du = np.roll(P, -1, axis=1) - np.roll(P, 1, axis=1)
     else:
@@ -219,6 +219,63 @@ def sheet_mesh(P, thickness: float = 0.0, closed_u: bool = True, flip: bool = Fa
                 Fc.append((a, d, b))
     V = np.concatenate(V)
     N = np.concatenate(N)
+    Fc = np.asarray(Fc, dtype=np.int64)
+    fn = np.cross(V[Fc[:, 1]] - V[Fc[:, 0]], V[Fc[:, 2]] - V[Fc[:, 0]])
+    bad = np.einsum("ij,ij->i", fn, N[Fc].sum(axis=1)) < 0
+    Fc[bad] = Fc[bad][:, ::-1]
+    return Mesh(V.astype(F), Fc, N.astype(F))
+
+
+def frame_mesh(hx: float, hy: float, profile, crease_deg: float = 35.0) -> Mesh:
+    """A picture frame round a hx-by-hy (half size) opening in the XY plane: the moulding
+    `profile`, a list of (outward offset from the opening's edge, z) points from the inner edge
+    to the outer edge, is carried round all four sides and mitred at the corners. Negative z is
+    toward the viewer (the frame hangs on a wall at z = 0)."""
+    prof = np.asarray(profile, dtype=np.float64)
+    d = np.diff(prof, axis=0)
+    d /= np.maximum(np.linalg.norm(d, axis=1, keepdims=True), 1e-12)
+    # the profile's normal in (outward, z): toward the viewer along the face, outward on the
+    # outer edge, inward on the inner lip
+    en = np.stack([d[:, 1], -d[:, 0]], axis=1)
+    cos_c = math.cos(math.radians(crease_deg))
+    rows = []  # (offset, z, n_out, n_z)
+    n = len(prof)
+    for i in range(n):
+        before = en[i - 1] if i > 0 else None
+        after = en[i] if i < n - 1 else None
+        if before is None:
+            rows.append((prof[i], after))
+        elif after is None:
+            rows.append((prof[i], before))
+        elif float(before @ after) < cos_c:
+            rows.append((prof[i], before))
+            rows.append((prof[i], after))
+        else:
+            avg = before + after
+            rows.append((prof[i], avg / max(float(np.linalg.norm(avg)), 1e-12)))
+    V, N, Fc = [], [], []
+    # each side: its outward direction and the two corners it runs between (counterclockwise)
+    sides = (
+        (np.array([0.0, -1.0, 0.0]), (-1, -1), (1, -1)),
+        (np.array([1.0, 0.0, 0.0]), (1, -1), (1, 1)),
+        (np.array([0.0, 1.0, 0.0]), (1, 1), (-1, 1)),
+        (np.array([-1.0, 0.0, 0.0]), (-1, 1), (-1, -1)),
+    )
+    for out, (ax, ay), (bx, by) in sides:
+        base = len(V)
+        for (off, z), nn in rows:
+            for cx, cy in ((ax, ay), (bx, by)):
+                V.append((cx * (hx + off), cy * (hy + off), z))
+                N.append(out * nn[0] + np.array([0.0, 0.0, nn[1]]))
+        for k in range(len(rows) - 1):
+            if np.allclose(rows[k][0], rows[k + 1][0]):
+                continue
+            a, b = base + 2 * k, base + 2 * k + 1
+            c, e = a + 2, b + 2
+            Fc.append((a, c, e))
+            Fc.append((a, e, b))
+    V, N = np.asarray(V), np.asarray(N)
+    N /= np.maximum(np.linalg.norm(N, axis=1, keepdims=True), 1e-12)
     Fc = np.asarray(Fc, dtype=np.int64)
     fn = np.cross(V[Fc[:, 1]] - V[Fc[:, 0]], V[Fc[:, 2]] - V[Fc[:, 0]])
     bad = np.einsum("ij,ij->i", fn, N[Fc].sum(axis=1)) < 0

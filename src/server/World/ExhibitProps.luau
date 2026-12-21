@@ -22,6 +22,29 @@ local Meshes = {
 	CheddarBlock = require(script.Parent.Meshes.CheddarBlock) :: MeshKit.ModelData,
 	Bust = require(script.Parent.Meshes.Bust) :: MeshKit.ModelData,
 	MouseKing = require(script.Parent.Meshes.MouseKing) :: MeshKit.ModelData,
+	-- tools/sculpt/props_gallery.py
+	DisplayCase = require(script.Parent.Meshes.DisplayCase) :: MeshKit.ModelData,
+	CheeseGrater = require(script.Parent.Meshes.CheeseGrater) :: MeshKit.ModelData,
+	Mousetrap = require(script.Parent.Meshes.Mousetrap) :: MeshKit.ModelData,
+	AncientCracker = require(script.Parent.Meshes.AncientCracker) :: MeshKit.ModelData,
+	Chandelier = require(script.Parent.Meshes.Chandelier) :: MeshKit.ModelData,
+	Palm = require(script.Parent.Meshes.Palm) :: MeshKit.ModelData,
+	CameraMount = require(script.Parent.Meshes.CameraMount) :: MeshKit.ModelData,
+	CameraHead = require(script.Parent.Meshes.CameraHead) :: MeshKit.ModelData,
+	-- tools/sculpt/props_merch.py (small enough to go in a display case)
+	MiniWheel = require(script.Parent.Meshes.MiniWheel) :: MeshKit.ModelData,
+	CheeseWedge = require(script.Parent.Meshes.CheeseWedge) :: MeshKit.ModelData,
+	SpreadJar = require(script.Parent.Meshes.SpreadJar) :: MeshKit.ModelData,
+	CheeseMug = require(script.Parent.Meshes.CheeseMug) :: MeshKit.ModelData,
+}
+
+-- gilt picture frames, one for each canvas size the museum hangs ("width x height")
+local Frames: { [string]: MeshKit.ModelData } = {
+	["5x6"] = require(script.Parent.Meshes.Frame5x6) :: MeshKit.ModelData,
+	["6x5"] = require(script.Parent.Meshes.Frame6x5) :: MeshKit.ModelData,
+	["5x5"] = require(script.Parent.Meshes.Frame5x5) :: MeshKit.ModelData,
+	["8x4"] = require(script.Parent.Meshes.Frame8x4) :: MeshKit.ModelData,
+	["7x9"] = require(script.Parent.Meshes.Frame7x9) :: MeshKit.ModelData,
 }
 
 local C = Build.Palette
@@ -44,6 +67,31 @@ Exhibits.Colors = { Marble = MARBLE, MarbleDark = MARBLE_DARK, Gold = GOLD, Bron
 local function at(base: CFrame, x: number, y: number, z: number): CFrame
 	return base * CFrame.new(x, y, z)
 end
+
+-- Text on a sculpted model's flat spot (a card, a plaque, a sign): an invisible board at the
+-- model's anchor, sized to it, with the words on its front.
+local function writeOn(
+	parent: Instance,
+	model: MeshKit.ModelData,
+	anchor: string,
+	base: CFrame,
+	text: string,
+	options: Build.TextOptions
+): Part
+	local size = MeshKit.anchorSize(model, anchor)
+	local board = box(
+		parent,
+		anchor,
+		Vector3.new(size[1], size[2], 0.02),
+		MeshKit.at(model, anchor, base),
+		C.White,
+		{ decor = true, Transparency = 1, CastShadow = false }
+	)
+	Build.text(board, Enum.NormalId.Front, text, options)
+	return board
+end
+
+Exhibits.writeOn = writeOn
 
 ---------------------------------------------------------------------------
 -- Architecture pieces
@@ -213,64 +261,45 @@ function Exhibits.mouseStatue(parent: Instance, top: CFrame): Model
 	return m
 end
 
--- Glass display case on a wooden cabinet, with small cheeses inside. A good hiding spot.
+-- What can go in a display case: a small sculpted thing, how much to grow it, and its card.
+type CaseItem = { model: MeshKit.ModelData, scale: number, card: string }
+local CASE_ITEMS: { CaseItem } = {
+	{ model = Meshes.MiniWheel, scale = 1.8, card = "BABY GOUDA\n1902" },
+	{ model = Meshes.CheeseWedge, scale = 2, card = "EMMENTAL\n(holes extra)" },
+	{ model = Meshes.CheeseGrater, scale = 1, card = "THE GRATER\n1887" },
+	{ model = Meshes.SpreadJar, scale = 1.2, card = "ROYAL SPREAD\nc. 1700" },
+	{ model = Meshes.CheeseMug, scale = 1.6, card = "THE KING'S MUG" },
+	{ model = Meshes.Mousetrap, scale = 1.3, card = "MOUSETRAP\n(still set)" },
+	{ model = Meshes.AncientCracker, scale = 1.2, card = "ANCIENT CRACKER\n(do not eat)" },
+}
+
+-- Glass display case on a panelled cabinet, with three small things on show, each with its
+-- card. A good hiding spot. Cases with neighbouring seeds show different things.
 function Exhibits.displayCase(parent: Instance, base: CFrame, seed: number): Model
 	local m = Build.model(parent, "DisplayCase")
 	local rng = Random.new(seed)
-	box(
-		m,
-		"Cabinet",
-		Vector3.new(6, 3, 3),
-		at(base, 0, 1.5, 0),
-		C.WoodDark,
-		{ Material = Enum.Material.Wood }
-	)
-	box(m, "Kick", Vector3.new(5.6, 0.4, 2.6), at(base, 0, 0.2, 0), C.Black, DECOR)
-	box(m, "Panel", Vector3.new(5.2, 2, 0.08), at(base, 0, 1.6, -1.52), C.Wood, DECOR)
-	box(m, "Deck", Vector3.new(5.8, 0.1, 2.8), at(base, 0, 3.05, 0), VELVET, DECOR)
-	box(m, "Glass", Vector3.new(5.8, 2.4, 2.8), at(base, 0, 4.25, 0), C.Glass, {
-		Material = Enum.Material.Glass,
-		Transparency = 0.6,
-	})
-	for _, x in { -2.95, 2.95 } do
-		for _, z in { -1.45, 1.45 } do
-			box(m, "Edge", Vector3.new(0.12, 2.45, 0.12), at(base, x, 4.25, z), GOLD, DECOR)
-		end
-	end
-	box(m, "Lid", Vector3.new(6, 0.15, 3), at(base, 0, 5.5, 0), C.WoodDark, DECOR)
-	local colours =
-		{ C.Cheese, C.Wax, Color3.fromRGB(246, 150, 40), C.CheeseLight, Color3.fromRGB(240, 234, 210) }
-	for i = -1, 1 do
-		local spot = at(base, i * 1.8, 3.1, rng:NextNumber(-0.4, 0.4))
-		local kind = rng:NextInteger(1, 3)
-		local colour = colours[rng:NextInteger(1, #colours)]
-		if kind == 1 then
-			wedge(
-				m,
-				"Wedge",
-				Vector3.new(1, 0.8, 1.2),
-				spot * CFrame.new(0, 0.4, 0) * CFrame.Angles(0, rng:NextNumber(0, 6), 0),
-				colour,
-				DECOR
-			)
-		elseif kind == 2 then
-			post(m, "Wheel", 0.6, 1.3, spot, colour, DECOR)
-		else
-			ball(m, "Ball", 1.0, spot * CFrame.new(0, 0.5, 0), colour, DECOR)
-		end
-		box(
+	local data = Meshes.DisplayCase
+	box(m, "Case", Vector3.new(6.2, 5.8, 3.2), at(base, 0, 2.9, 0), C.WoodDark, HIDDEN)
+	MeshKit.place(m, data, base)
+	for i = 1, 3 do
+		local item = CASE_ITEMS[(seed * 3 + i - 1) % #CASE_ITEMS + 1]
+		local spot = at(base, (i - 2) * 1.8, 3.12, 0.15)
+			* CFrame.Angles(0, math.rad(rng:NextNumber(-25, 25)), 0)
+		MeshKit.place(m, item.model, spot, { scale = item.scale })
+		writeOn(
 			m,
-			"Card",
-			Vector3.new(0.6, 0.35, 0.05),
-			spot * CFrame.new(0, 0.15, -0.9) * CFrame.Angles(math.rad(-20), 0, 0),
-			C.White,
-			DECOR
+			data,
+			`Card{i}`,
+			base,
+			item.card,
+			{ color = C.Black, font = Enum.Font.Merriweather, pixelsPerStud = 200 }
 		)
 	end
 	return m
 end
 
--- Framed painting. `base` is the wall surface at the painting's centre, facing out (-Z).
+-- Framed painting. `base` is the wall surface at the painting's centre, facing out (-Z). The
+-- canvas sizes the museum hangs each have a sculpted gilt frame (see Frames).
 function Exhibits.painting(
 	parent: Instance,
 	base: CFrame,
@@ -281,24 +310,12 @@ function Exhibits.painting(
 	colorB: Color3
 ): Model
 	local m = Build.model(parent, "Painting")
-	box(
-		m,
-		"FrameOuter",
-		Vector3.new(size.X + 1.4, size.Y + 1.4, 0.35),
-		base * CFrame.new(0, 0, -0.18),
-		GOLD,
-		{ decor = true, Reflectance = 0.15 }
-	)
-	box(
-		m,
-		"FrameInner",
-		Vector3.new(size.X + 0.5, size.Y + 0.5, 0.45),
-		base * CFrame.new(0, 0, -0.2),
-		Color3.fromRGB(170, 120, 50),
-		DECOR
-	)
+	local frame = Frames[`{size.X}x{size.Y}`]
+	assert(frame, `no sculpted frame for a {size.X} x {size.Y} painting`)
+	MeshKit.place(m, frame, base)
+	-- the canvas sits just behind the frame's liner
 	local canvas =
-		box(m, "Canvas", Vector3.new(size.X, size.Y, 0.1), base * CFrame.new(0, 0, -0.45), colorA, DECOR)
+		box(m, "Canvas", Vector3.new(size.X, size.Y, 0.1), base * CFrame.new(0, 0, -0.15), colorA, DECOR)
 	local gui = Instance.new("SurfaceGui")
 	gui.Face = Enum.NormalId.Front
 	gui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
@@ -321,98 +338,48 @@ function Exhibits.painting(
 	art.Parent = bg
 	bg.Parent = gui
 	gui.Parent = canvas
-	local plaque = box(
-		m,
-		"Plaque",
-		Vector3.new(math.min(size.X, 5), 0.8, 0.06),
-		base * CFrame.new(0, -size.Y / 2 - 1.4, -0.04),
-		GOLD,
-		{
-			decor = true,
-			Reflectance = 0.2,
-		}
-	)
-	Build.text(plaque, Enum.NormalId.Front, title, { color = C.Black, font = Enum.Font.Merriweather })
+	writeOn(m, frame, "Plaque", base, title, { color = C.Black, font = Enum.Font.Merriweather })
 	return m
 end
 
--- Wall-mounted security camera. `base` on the wall surface; the camera looks out (-Z) and down.
+-- Wall-mounted security camera. `base` on the wall surface; the camera looks out (-Z) and down,
+-- turned `turn` degrees to its left.
 function Exhibits.securityCamera(parent: Instance, base: CFrame, turn: number?): Model
 	local m = Build.model(parent, "SecurityCamera")
-	box(m, "Plate", Vector3.new(1.2, 1.2, 0.2), base * CFrame.new(0, 0, -0.1), C.Charcoal, DECOR)
-	box(m, "Arm", Vector3.new(0.3, 0.3, 1.4), base * CFrame.new(0, 0, -0.8), C.Charcoal, DECOR)
+	MeshKit.place(m, Meshes.CameraMount, base)
 	local head = base
 		* CFrame.new(0, -0.2, -1.6)
 		* CFrame.Angles(0, math.rad(turn or 0), 0)
 		* CFrame.Angles(math.rad(-25), 0, 0)
-	box(m, "Body", Vector3.new(1.2, 1.1, 2.4), head * CFrame.new(0, 0, -0.6), C.White)
-	box(m, "Hood", Vector3.new(1.4, 0.2, 2.8), head * CFrame.new(0, 0.65, -0.7), C.White, DECOR)
-	cyl(m, "Lens", 0.3, 0.8, head * CFrame.new(0, 0, -1.9) * ALONG_Z, C.Black, DECOR)
-	ball(
-		m,
-		"Glass",
-		0.5,
-		head * CFrame.new(0, 0, -2.0),
-		Color3.fromRGB(60, 90, 140),
-		{ decor = true, Reflectance = 0.4 }
-	)
-	local led = ball(
+	-- the camera's body, for the guards' and cameras' sight checks to come
+	box(m, "Body", Vector3.new(1.2, 1.1, 2.4), head * CFrame.new(0, -0.15, -0.62), C.White, HIDDEN)
+	MeshKit.place(m, Meshes.CameraHead, head)
+	local led = box(
 		m,
 		"Led",
-		0.22,
-		head * CFrame.new(0.4, 0.35, -1.8),
+		Vector3.new(0.14, 0.14, 0.14),
+		MeshKit.at(Meshes.CameraHead, "Led", head),
 		C.Red,
-		{ decor = true, Material = Enum.Material.Neon }
+		{ decor = true, Transparency = 1, CastShadow = false }
 	)
 	Build.pointLight(led, C.Red, 3, 0.6)
 	return m
 end
 
--- Brass chandelier hanging from a ceiling point.
+-- Brass chandelier hanging from a ceiling point: eight candle arms, crystal drops, a chain. The
+-- sculpted chain is 7 long, so `drop` only moves the light; keep it at 7.
 function Exhibits.chandelier(parent: Instance, ceiling: Vector3, drop: number, brightness: number?): Model
 	local m = Build.model(parent, "Chandelier")
 	local centre = ceiling - Vector3.new(0, drop, 0)
-	box(m, "Rose", Vector3.new(1.2, 0.3, 1.2), CFrame.new(ceiling - Vector3.new(0, 0.15, 0)), GOLD, DECOR)
-	box(
+	MeshKit.place(m, Meshes.Chandelier, CFrame.new(ceiling - Vector3.new(0, 7, 0)), { shadows = false })
+	local hub = box(
 		m,
-		"Chain",
-		Vector3.new(0.15, drop - 1, 0.15),
-		CFrame.new((ceiling + centre) / 2 + Vector3.new(0, 0.5, 0)),
+		"Hub",
+		Vector3.new(0.4, 0.4, 0.4),
+		CFrame.new(centre + Vector3.new(0, 0.6, 0)),
 		GOLD,
-		DECOR
+		{ decor = true, Transparency = 1, CastShadow = false }
 	)
-	ball(m, "Hub", 1.4, CFrame.new(centre), GOLD, { decor = true, Reflectance = 0.2 })
-	post(m, "Finial", 1.2, 0.4, CFrame.new(centre - Vector3.new(0, 1.6, 0)), GOLD, DECOR)
-	for i = 0, 7 do
-		local angle = math.rad(i * 45)
-		local arm = CFrame.new(centre) * CFrame.Angles(0, angle, 0)
-		box(m, "Arm", Vector3.new(0.18, 0.18, 2.6), arm * CFrame.new(0, -0.2, -1.3), GOLD, DECOR)
-		local cup = arm * CFrame.new(0, -0.1, -2.6)
-		post(m, "Cup", 0.25, 0.6, cup, GOLD, DECOR)
-		post(m, "Candle", 0.6, 0.25, cup * CFrame.new(0, 0.25, 0), C.Ivory, DECOR)
-		ball(
-			m,
-			"Flame",
-			0.3,
-			cup * CFrame.new(0, 1.0, 0),
-			C.WarmLight,
-			{ decor = true, Material = Enum.Material.Neon }
-		)
-	end
-	-- crystal drops
-	for i = 0, 11 do
-		local angle = math.rad(i * 30 + 15)
-		local p = CFrame.new(centre) * CFrame.Angles(0, angle, 0) * CFrame.new(0, -0.9, -1.6)
-		ball(
-			m,
-			"Crystal",
-			0.25,
-			p,
-			C.Glass,
-			{ decor = true, Material = Enum.Material.Glass, Transparency = 0.2 }
-		)
-	end
-	local hub = m:FindFirstChild("Hub") :: BasePart
 	Build.pointLight(hub, C.WarmLight, 26, brightness or 1.3)
 	return m
 end
@@ -424,32 +391,13 @@ function Exhibits.bench(parent: Instance, base: CFrame): Model
 	return m
 end
 
+-- Potted palm in a stone urn. `seed` turns it, so no two stand alike.
 function Exhibits.palm(parent: Instance, base: CFrame, seed: number): Model
 	local m = Build.model(parent, "Palm")
 	local rng = Random.new(seed)
-	post(m, "Pot", 2.4, 2.8, base, Color3.fromRGB(196, 176, 150))
-	post(m, "Rim", 0.4, 3.1, at(base, 0, 2.3, 0), Color3.fromRGB(176, 156, 130), DECOR)
-	local trunkTop = 2.4
-	for i = 0, 3 do
-		post(m, "Trunk", 1.3, 0.7 - i * 0.08, at(base, i * 0.12, 2.4 + i * 1.2, 0), C.Bark, DECOR)
-		trunkTop = 2.4 + (i + 1) * 1.2
-	end
-	for i = 0, 6 do
-		local angle = math.rad(i * (360 / 7) + rng:NextNumber(-12, 12))
-		local frond = at(base, 0.4, trunkTop, 0)
-			* CFrame.Angles(0, angle, 0)
-			* CFrame.Angles(math.rad(-25), 0, 0)
-			* CFrame.new(0, 0, -1.6)
-		box(m, "Frond", Vector3.new(1.1, 0.12, 3.6), frond, if i % 2 == 0 then C.Leaf else C.LeafDark, DECOR)
-		box(
-			m,
-			"FrondTip",
-			Vector3.new(0.8, 0.12, 1.6),
-			frond * CFrame.new(0, -0.35, -2.2) * CFrame.Angles(math.rad(-30), 0, 0),
-			C.LeafLight,
-			DECOR
-		)
-	end
+	post(m, "Pot", 2.4, 3.1, base, Color3.fromRGB(196, 176, 150), HIDDEN)
+	local turned = base * CFrame.Angles(0, rng:NextNumber(0, math.pi * 2), 0)
+	MeshKit.place(m, Meshes.Palm, turned, { scale = rng:NextNumber(0.92, 1.08) })
 	return m
 end
 

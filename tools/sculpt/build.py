@@ -17,6 +17,7 @@ import time
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 import guards  # noqa: E402
+import props_gallery  # noqa: E402
 import props_hall  # noqa: E402
 import props_merch  # noqa: E402
 import props_misc  # noqa: E402
@@ -28,7 +29,7 @@ OUT_DIR = os.path.join(REPO, "src", "server", "World", "Meshes")
 
 # every model: name -> (sculpt function, the file it is sculpted in)
 MODELS = {g.name: ((lambda g=g: guards.sculpt(g)), "guards.py") for g in guards.CAST}
-for module in (props_shop, props_hall, props_merch, props_misc):
+for module in (props_shop, props_hall, props_merch, props_misc, props_gallery):
     for model_name, fn in module.MODELS.items():
         MODELS[model_name] = (fn, os.path.basename(module.__file__))
 

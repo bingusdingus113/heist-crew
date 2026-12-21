@@ -145,13 +145,13 @@ def stanchion() -> Sculpt:
     """A brass rope post: a heavy domed foot, a slim post, a collar for the ropes and a ball."""
     s = Sculpt()
     prof = [(0, 0), (0.56, 0), (0.57, 0.06), (0.42, 0.16), (0.2, 0.3), (0.1, 0.42), (0.1, 2.5), (0.17, 2.6), (0.1, 2.7), (0.1, 2.9), (0.14, 2.95)]
-    s.lathe("Brass", GOLD, fillet(prof + [(0.0, 2.95)], [0, 0.02, 0.03, 0.08, 0.1, 0.06, 0.03, 0.04, 0.03, 0.02, 0.02, 0], 2), tol=0.02, reflectance=0.3)
+    s.lathe("Brass", GOLD, fillet(prof + [(0.0, 2.95)], [0, 0.02, 0.03, 0.08, 0.1, 0.06, 0.03, 0.04, 0.03, 0.02, 0.02, 0], 1), segments=12, reflectance=0.3)
     ball = []
     for k in range(9):
         a = math.radians(-90 + 180 * k / 8)
         ball.append((0.22 * math.cos(a), 3.15 + 0.22 * math.sin(a)))
     ball[0], ball[-1] = (0.0, ball[0][1]), (0.0, ball[-1][1])
-    s.lathe("Brass", GOLD, ball, tol=0.02, reflectance=0.3)
+    s.lathe("Brass", GOLD, ball, segments=10, reflectance=0.3)
     return s
 
 
