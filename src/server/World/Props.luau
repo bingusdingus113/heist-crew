@@ -15,6 +15,21 @@ local Meshes = {
 	ServiceBell = require(script.Parent.Meshes.ServiceBell) :: MeshKit.ModelData,
 	SandwichPlate = require(script.Parent.Meshes.SandwichPlate) :: MeshKit.ModelData,
 	Stool = require(script.Parent.Meshes.Stool) :: MeshKit.ModelData,
+	-- the gift shop's shelves and what's on them
+	GiftShelf = require(script.Parent.Meshes.GiftShelf) :: MeshKit.ModelData,
+	CheeseWedge = require(script.Parent.Meshes.CheeseWedge) :: MeshKit.ModelData,
+	SpreadJar = require(script.Parent.Meshes.SpreadJar) :: MeshKit.ModelData,
+	CrackerBox = require(script.Parent.Meshes.CrackerBox) :: MeshKit.ModelData,
+	SauceBottle = require(script.Parent.Meshes.SauceBottle) :: MeshKit.ModelData,
+	GiftBox = require(script.Parent.Meshes.GiftBox) :: MeshKit.ModelData,
+	GiftBoxTall = require(script.Parent.Meshes.GiftBoxTall) :: MeshKit.ModelData,
+	GiftBoxFlat = require(script.Parent.Meshes.GiftBoxFlat) :: MeshKit.ModelData,
+	GiftBasket = require(script.Parent.Meshes.GiftBasket) :: MeshKit.ModelData,
+	MiniWheel = require(script.Parent.Meshes.MiniWheel) :: MeshKit.ModelData,
+	CheeseMug = require(script.Parent.Meshes.CheeseMug) :: MeshKit.ModelData,
+	SnowGlobe = require(script.Parent.Meshes.SnowGlobe) :: MeshKit.ModelData,
+	PlushMouse = require(script.Parent.Meshes.PlushMouse) :: MeshKit.ModelData,
+	ShirtStack = require(script.Parent.Meshes.ShirtStack) :: MeshKit.ModelData,
 }
 
 local C = Build.Palette
@@ -173,95 +188,238 @@ function Props.van(parent: Instance, base: CFrame): Model
 end
 
 ---------------------------------------------------------------------------
--- Gift shop gondola: a double-sided display shelf full of cheesy souvenirs.
--- 12 long (X), 3.4 deep, about 7.6 tall with its header sign.
+-- Gift shop shelving, double sided, stocked to match its sign. 11.8 long, 3.2 deep.
 ---------------------------------------------------------------------------
+
+-- the tops of the deck and the three shelves, on both faces of a GiftShelf
+local SHELF_TOPS = { 0.75, 2.25, 3.75, 5.25 }
+
+type Stock = {
+	model: MeshKit.ModelData,
+	spacing: number, -- studs between copies along the shelf
+	from: number?, -- the stretch of shelf to fill (default: all of it)
+	to: number?,
+	scale: number?,
+	stack: number?, -- copies piled up at each spot
+	height: number?, -- one copy's height, for piling
+	deep: boolean?, -- a second row behind the first
+	jitter: number?, -- random turn, in degrees
+	turn: number?, -- a fixed turn, in degrees
+	tints: { [string]: { Color3 } }?, -- part name -> colours to pick from
+}
+
+local WAX_COLOURS = {
+	C.Wax,
+	Color3.fromRGB(44, 44, 50),
+	Color3.fromRGB(240, 190, 40),
+	Color3.fromRGB(70, 150, 80),
+	C.Orange,
+}
+local WRAP_COLOURS = { C.Red, C.Sky, C.Purple, C.Pink, C.Leaf, C.Teal, C.Orange }
+local RIBBON_COLOURS = { C.Cheese, C.White, C.RedDark, Color3.fromRGB(250, 214, 110) }
+local CLOTH_COLOURS = { C.Red, C.Sky, C.Purple, C.Leaf, C.Orange }
+
+-- what goes on each shelf, by the shelf's sign: one list per level (deck first), each a list of
+-- runs along the shelf
+local STOCK: { [string]: { { Stock } } } = {
+	SPREADS = {
+		{
+			{
+				model = Meshes.CrackerBox,
+				spacing = 1.4,
+				jitter = 4,
+				tints = { Box = { Color3.fromRGB(70, 120, 200), C.Red, C.Leaf, C.Orange } },
+			},
+		},
+		{
+			{
+				model = Meshes.SpreadJar,
+				spacing = 1.3,
+				scale = 1.15,
+				jitter = 25,
+				tints = { Cloth = CLOTH_COLOURS },
+			},
+		},
+		{
+			{
+				model = Meshes.SauceBottle,
+				spacing = 0.85,
+				jitter = 20,
+				tints = { Cap = { C.Red, C.Leaf, C.Sky } },
+			},
+		},
+		{ { model = Meshes.SpreadJar, spacing = 1.2, jitter = 30, tints = { Cloth = CLOTH_COLOURS } } },
+	},
+	["CHEESY GIFTS"] = {
+		{ { model = Meshes.GiftBasket, spacing = 2.6, jitter = 8 } },
+		{
+			{
+				model = Meshes.GiftBoxFlat,
+				spacing = 1.6,
+				stack = 2,
+				height = 0.44,
+				jitter = 6,
+				tints = { Box = WRAP_COLOURS, Ribbon = RIBBON_COLOURS },
+			},
+		},
+		{
+			{
+				model = Meshes.GiftBoxTall,
+				spacing = 1.05,
+				scale = 0.85,
+				from = -5.1,
+				to = 0,
+				jitter = 10,
+				tints = { Box = WRAP_COLOURS, Ribbon = RIBBON_COLOURS },
+			},
+			{
+				model = Meshes.GiftBox,
+				spacing = 1.25,
+				from = 0,
+				to = 5.1,
+				jitter = 10,
+				tints = { Box = WRAP_COLOURS, Ribbon = RIBBON_COLOURS },
+			},
+		},
+		{
+			{
+				model = Meshes.GiftBox,
+				spacing = 1.15,
+				scale = 0.8,
+				jitter = 15,
+				tints = { Box = WRAP_COLOURS, Ribbon = RIBBON_COLOURS },
+			},
+		},
+	},
+	["MINI WHEELS"] = {
+		{
+			{
+				model = Meshes.MiniWheel,
+				spacing = 1.6,
+				scale = 1.6,
+				stack = 2,
+				height = 0.34,
+				tints = { Wax = WAX_COLOURS },
+			},
+		},
+		{ { model = Meshes.CheeseWedge, spacing = 1.25, jitter = 20 } },
+		{
+			{
+				model = Meshes.MiniWheel,
+				spacing = 1.0,
+				stack = 3,
+				height = 0.34,
+				jitter = 30,
+				tints = { Wax = WAX_COLOURS },
+			},
+		},
+		{
+			{
+				model = Meshes.MiniWheel,
+				spacing = 1.0,
+				stack = 2,
+				height = 0.34,
+				jitter = 30,
+				tints = { Wax = WAX_COLOURS },
+			},
+		},
+	},
+	SOUVENIRS = {
+		{
+			{
+				model = Meshes.ShirtStack,
+				spacing = 1.4,
+				stack = 2,
+				height = 0.3,
+				jitter = 5,
+				tints = {
+					Shirt1 = WRAP_COLOURS,
+					Shirt2 = WRAP_COLOURS,
+					Shirt3 = { C.White, C.Cream, C.Cheese },
+				},
+			},
+		},
+		{
+			{
+				model = Meshes.PlushMouse,
+				spacing = 1.3,
+				jitter = 15,
+				tints = { Fur = { Color3.fromRGB(168, 168, 178), Color3.fromRGB(170, 128, 96), C.Ivory } },
+			},
+		},
+		{
+			{ model = Meshes.SnowGlobe, spacing = 0.95, from = -5.1, to = 0.6, jitter = 40 },
+			{ model = Meshes.CheeseWedge, spacing = 1.3, from = 0.6, to = 5.1, scale = 1.4, jitter = 15 },
+		},
+		{ { model = Meshes.CheeseMug, spacing = 0.95, turn = 35, jitter = 15 } },
+	},
+}
+
+local function stockRun(parent: Instance, base: CFrame, side: number, top: number, run: Stock, rng: Random)
+	local scale = run.scale or 1
+	local from, to = run.from or -5.1, run.to or 5.1
+	local count = math.max(1, math.floor((to - from) / run.spacing))
+	local first = (from + to) / 2 - (count - 1) * run.spacing / 2
+	local rows = if run.deep then { 1.08, 0.45 } else { 0.82 }
+	for row, depth in rows do
+		local shift = if row == 2 then run.spacing / 2 else 0
+		local last = if row == 2 then count - 2 else count - 1
+		for i = 0, last do
+			-- now and then a gap where something sold
+			if rng:NextNumber() < 0.07 then
+				continue
+			end
+			local x = first + i * run.spacing + shift + rng:NextNumber(-0.05, 0.05)
+			for k = 0, (run.stack or 1) - 1 do
+				local colors = {}
+				for part, choices in run.tints or {} do
+					colors[part] = choices[rng:NextInteger(1, #choices)]
+				end
+				local jitter = run.jitter or 4
+				local turn = math.rad((run.turn or 0) + rng:NextNumber(-jitter, jitter))
+				local facing = if side > 0 then math.pi else 0
+				local y = top + k * (run.height or 0) * scale
+				local spot = base * CFrame.new(x, y, side * depth) * CFrame.Angles(0, facing + turn, 0)
+				-- small things on shelves cast no shadows: too small to see, and cheaper
+				MeshKit.place(parent, run.model, spot, { scale = scale, colors = colors, shadows = false })
+			end
+		end
+	end
+end
+
 function Props.shelf(parent: Instance, base: CFrame, title: string, seed: number): Model
 	local m = Build.model(parent, "GiftShelf")
 	local rng = Random.new(seed)
+	local data = Meshes.GiftShelf
+	-- what players bump into
+	local body = box(m, "Body", Vector3.new(11.8, 6.6, 3.2), at(base, 0, 3.3, 0), C.Teal, HIDDEN)
+	MeshKit.place(m, data, base)
 
-	local plinth = box(m, "Plinth", Vector3.new(11.8, 0.7, 3.2), at(base, 0, 0.35, 0), C.TealDark)
-	for _, x in { -5.85, 5.85 } do
-		box(m, "Upright", Vector3.new(0.3, 6.2, 3.4), at(base, x, 3.1, 0), C.Teal)
-		box(m, "UprightCap", Vector3.new(0.5, 0.25, 3.6), at(base, x, 6.3, 0), C.TealDark)
-	end
-	box(m, "BackPanel", Vector3.new(11.4, 5.5, 0.25), at(base, 0, 3.45, 0), C.Teal)
-	for _, y in { 2.0, 3.7, 5.4 } do
-		box(m, "Board", Vector3.new(11.4, 0.2, 3.2), at(base, 0, y, 0), C.Cream)
-		for _, z in { -1.62, 1.62 } do
-			box(m, "PriceStrip", Vector3.new(11.4, 0.3, 0.06), at(base, 0, y - 0.05, z), C.White, DECOR)
-		end
-	end
-
-	-- Header sign on a short stalk
-	box(m, "SignStalk", Vector3.new(0.25, 0.8, 0.25), at(base, 0, 6.6, 0), C.TealDark, DECOR)
-	local sign = box(m, "Sign", Vector3.new(6, 1.3, 0.3), at(base, 0, 7.5, 0), C.Cheese, DECOR)
-	box(m, "SignTrim", Vector3.new(6.3, 1.6, 0.2), at(base, 0, 7.5, 0), C.RedDark, DECOR)
-	for _, face in { Enum.NormalId.Front, Enum.NormalId.Back } do
-		Build.text(sign, face, title, { color = C.RedDark })
+	-- the sign, both ways
+	local size = MeshKit.anchorSize(data, "SignFront")
+	for _, name in { "SignFront", "SignBack" } do
+		local face = box(
+			m,
+			name,
+			Vector3.new(size[1], size[2], 0.02),
+			MeshKit.at(data, name, base),
+			C.Cheese,
+			{ decor = true, Transparency = 1, CastShadow = false }
+		)
+		Build.text(face, Enum.NormalId.Front, title, { color = C.RedDark, font = Enum.Font.FredokaOne })
 	end
 
-	-- Products on both sides of every shelf
-	local productColors = { C.Red, C.Sky, C.Purple, C.Pink, C.Orange, C.Leaf }
-	for _, y in { 0.7, 2.1, 3.8, 5.5 } do
-		if y == 0.7 then
-			continue -- the plinth itself stays clear, like a real kick plate
-		end
+	-- stock on both faces of every level
+	local stock = STOCK[title] or STOCK.SOUVENIRS
+	for level, runs in stock do
 		for _, side in { -1, 1 } do
-			for i = -2, 2 do
-				local x = i * 2.15 + rng:NextNumber(-0.2, 0.2)
-				local z = side * 0.85
-				local spot = at(base, x, y + 0.1, z)
-				local kind = (i + side * 3 + math.floor(y)) % 4
-				if kind == 0 then
-					-- cheese wedge
-					wedge(
-						m,
-						"CheeseWedge",
-						Vector3.new(1.3, 0.9, 1.3),
-						spot
-							* CFrame.new(0, 0.45, 0)
-							* CFrame.Angles(0, math.rad(rng:NextNumber(-30, 30) + 90), 0),
-						C.Cheese,
-						DECOR
-					)
-				elseif kind == 1 then
-					-- jar of cheese spread with a red lid and a label
-					post(m, "Jar", 1.0, 0.8, spot, C.CheeseLight, DECOR)
-					post(m, "JarLid", 0.25, 0.85, spot * CFrame.new(0, 1.0, 0), C.Red, DECOR)
-					post(m, "JarLabel", 0.4, 0.82, spot * CFrame.new(0, 0.3, 0), C.White, DECOR)
-				elseif kind == 2 then
-					-- gift box with a ribbon
-					local colour = productColors[rng:NextInteger(1, #productColors)]
-					local h = rng:NextNumber(0.8, 1.3)
-					box(m, "GiftBox", Vector3.new(1.1, h, 0.9), spot * CFrame.new(0, h / 2, 0), colour, DECOR)
-					box(
-						m,
-						"Ribbon",
-						Vector3.new(0.18, h + 0.04, 0.94),
-						spot * CFrame.new(0, h / 2, 0),
-						C.Cheese,
-						DECOR
-					)
-				else
-					-- stack of mini cheese wheels
-					for n = 0, 2 do
-						post(
-							m,
-							"MiniWheel",
-							0.32,
-							1.0 - n * 0.12,
-							spot * CFrame.new(0, n * 0.34, 0),
-							if n % 2 == 0 then C.Wax else C.Cheese,
-							DECOR
-						)
-					end
-				end
+			for _, run in runs do
+				stockRun(m, base, side, SHELF_TOPS[level], run, rng)
 			end
 		end
 	end
 
-	m.PrimaryPart = plinth
+	m.PrimaryPart = body
 	return m
 end
 

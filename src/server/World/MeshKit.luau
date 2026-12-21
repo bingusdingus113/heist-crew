@@ -24,6 +24,7 @@ export type PartData = {
 	color: { number }, -- 0 to 255
 	material: string,
 	reflectance: number?,
+	transparency: number?, -- glass and the like
 	data: string,
 }
 
@@ -202,6 +203,9 @@ local function templatesFor(model: ModelData): { Template }
 			part.Color = Color3.fromRGB(data.color[1], data.color[2], data.color[3])
 			part.Material = (Enum.Material :: any)[data.material]
 			part.Reflectance = data.reflectance or 0
+			part.Transparency = data.transparency or 0
+			-- see-through parts would cast solid-looking shadows
+			part.CastShadow = part.Transparency < 0.3
 			table.insert(list, { part = part, centre = u.centre })
 		end)
 		if not ok and not warnedBroken then
@@ -220,6 +224,8 @@ export type Options = {
 	scale: number?,
 	-- new colours for some parts, by part name
 	colors: { [string]: Color3 }?,
+	-- false: cast no shadows (for small things that come in dozens)
+	shadows: boolean?,
 }
 
 -- Builds every part of `model` into `parent`, placed so the model's origin sits at `base`.
@@ -237,6 +243,9 @@ function MeshKit.build(parent: Instance, model: ModelData, base: CFrame, options
 		local tint = colors and colors[part.Name]
 		if tint then
 			part.Color = tint
+		end
+		if options and options.shadows == false then
+			part.CastShadow = false
 		end
 		part.CFrame = base * CFrame.new(t.centre * scale)
 		part.Parent = parent

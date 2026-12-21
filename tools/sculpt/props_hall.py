@@ -64,7 +64,7 @@ STEEL = (196, 200, 208)
 # ------------------------------------------------------------------ columns
 
 
-def _flute_section(radius: float, flutes: int = 20, depth: float = 0.075, land: float = 0.18, per_flute: int = 10):
+def _flute_section(radius: float, flutes: int = 20, depth: float = 0.075, land: float = 0.18, per_flute: int = 6):
     """A fluted shaft's cross-section: a circle with rounded grooves, counterclockwise from above."""
     pts = []
     w = 2 * math.pi / flutes
@@ -90,7 +90,7 @@ def column(height: float):
         H = height
         s.box("Plinth", MARBLE_DARK, (0, 0.5, 0), (1.8, 0.5, 1.8), 0.06)
         base = [(0, 1.0), (1.6, 1.0), (1.7, 1.18), (1.6, 1.4), (1.42, 1.48), (1.38, 1.6), (1.47, 1.7), (1.42, 1.82), (1.3, 1.86), (1.3, 1.98), (0, 1.98)]
-        s.lathe("Marble", MARBLE, fillet(base, [0, 0.05, 0.14, 0.08, 0.04, 0.05, 0.06, 0.04, 0.02, 0, 0], 4), tol=0.012)
+        s.lathe("Marble", MARBLE, fillet(base, [0, 0.05, 0.14, 0.08, 0.04, 0.05, 0.06, 0.04, 0.02, 0, 0], 3), tol=0.018)
         y0, y1 = 1.98, H - 2.55
         L = y1 - y0
         rows = [(y0, 1.0), (y0 + L * 0.3, 1.0), (y0 + L * 0.6, 0.97), (y0 + L * 0.85, 0.92), (y1, 0.88)]
@@ -99,7 +99,7 @@ def column(height: float):
         r1 = 1.3 * 0.88
         cap = [(0, y1 - 0.05), (r1 + 0.02, y1 - 0.05), (r1 + 0.1, y1 + 0.05), (r1 + 0.02, y1 + 0.16), (r1, y1 + 0.5), (r1 + 0.06, y1 + 0.58), (r1 + 0.02, y1 + 0.66)]
         cap += [(r1 + 0.25, y1 + 0.9), (1.62, y1 + 1.2), (1.78, y1 + 1.36), (1.76, y1 + 1.45), (0, y1 + 1.45)]
-        s.lathe("Marble", MARBLE, fillet(cap, [0, 0.03, 0.06, 0.03, 0.03, 0.04, 0.04, 0.2, 0.25, 0.08, 0.03, 0], 4), tol=0.012)
+        s.lathe("Marble", MARBLE, fillet(cap, [0, 0.03, 0.06, 0.03, 0.03, 0.04, 0.04, 0.2, 0.25, 0.08, 0.03, 0], 3), tol=0.018)
         s.box("Abacus", MARBLE_DARK, (0, H - 0.55, 0), (2.0, 0.55, 2.0), 0.08)
         s.box("Abacus", MARBLE_DARK, (0, H - 1.03, 0), (1.9, 0.06, 1.9), 0.04)
         return s
@@ -144,14 +144,14 @@ def pedestal() -> Sculpt:
 def stanchion() -> Sculpt:
     """A brass rope post: a heavy domed foot, a slim post, a collar for the ropes and a ball."""
     s = Sculpt()
-    prof = [(0, 0), (0.56, 0), (0.57, 0.05), (0.5, 0.12), (0.3, 0.24), (0.16, 0.34), (0.1, 0.42), (0.1, 2.5), (0.15, 2.52), (0.17, 2.6), (0.15, 2.68), (0.1, 2.7), (0.1, 2.9), (0.14, 2.95)]
-    s.lathe("Brass", GOLD, fillet(prof + [(0.0, 2.95)], [0, 0.02, 0.02, 0.06, 0.12, 0.08, 0.06, 0.03, 0.02, 0.03, 0.02, 0.03, 0.02, 0.02, 0], 3), tol=0.01, reflectance=0.3)
+    prof = [(0, 0), (0.56, 0), (0.57, 0.06), (0.42, 0.16), (0.2, 0.3), (0.1, 0.42), (0.1, 2.5), (0.17, 2.6), (0.1, 2.7), (0.1, 2.9), (0.14, 2.95)]
+    s.lathe("Brass", GOLD, fillet(prof + [(0.0, 2.95)], [0, 0.02, 0.03, 0.08, 0.1, 0.06, 0.03, 0.04, 0.03, 0.02, 0.02, 0], 2), tol=0.02, reflectance=0.3)
     ball = []
-    for k in range(17):
-        a = math.radians(-90 + 180 * k / 16)
+    for k in range(9):
+        a = math.radians(-90 + 180 * k / 8)
         ball.append((0.22 * math.cos(a), 3.15 + 0.22 * math.sin(a)))
     ball[0], ball[-1] = (0.0, ball[0][1]), (0.0, ball[-1][1])
-    s.lathe("Brass", GOLD, ball, tol=0.01, reflectance=0.3)
+    s.lathe("Brass", GOLD, ball, tol=0.02, reflectance=0.3)
     return s
 
 
@@ -165,11 +165,11 @@ def velvet_rope(span: float = 7.6, y: float = 2.6, sag: float = 0.38) -> Sculpt:
         x = -reach + 2 * reach * k / 10
         u = x / reach
         pts.append((x, y - sag * (1 - u * u), 0.0))
-    s.rope("Rope", VELVET, pts, 0.11, sides=12, samples=4)
+    s.rope("Rope", VELVET, pts, 0.11, sides=9, samples=3)
     for sx in (-1, 1):
         end = vec(sx * reach, y, 0)
-        s.cyl("Brass", GOLD, end - vec(sx * 0.08, 0, 0), end + vec(sx * 0.1, 0, 0), 0.13, 0.03, tol=0.008, reflectance=0.3)
-        s.ring("Brass", GOLD, vec(sx * (span / 2 - 0.2), y, 0), 0.07, 0.022, R=rot_x(90), tol=0.008, reflectance=0.3)
+        s.cyl("Brass", GOLD, end - vec(sx * 0.08, 0, 0), end + vec(sx * 0.1, 0, 0), 0.13, 0.0, tol=0.02, reflectance=0.3)
+        s.ring("Brass", GOLD, vec(sx * (span / 2 - 0.2), y, 0), 0.07, 0.022, R=rot_x(90), tol=0.03, reflectance=0.3)
     return s
 
 

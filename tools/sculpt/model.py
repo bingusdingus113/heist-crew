@@ -133,6 +133,16 @@ class Sculpt:
         R = np.stack([x, y, z], axis=1)
         self.mesh(part, color, lathe_mesh(prof, lathe_segments(prof, tol), R, a), material, reflectance)
 
+    def style(self, part: str, transparency: float | None = None, material: str | None = None, reflectance: float | None = None):
+        """Changes how an existing part looks: see-through (glass), its material or its shine."""
+        p = self.parts[part]
+        if transparency is not None:
+            p.transparency = transparency
+        if material is not None:
+            p.material = material
+        if reflectance is not None:
+            p.reflectance = reflectance
+
     def anchor(self, name: str, pos, look=(0, 0, -1), up=(0, 1, 0), size=None):
         a = {
             "pos": [float(x) for x in pos],

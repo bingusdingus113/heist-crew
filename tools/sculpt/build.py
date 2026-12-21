@@ -18,6 +18,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 import guards  # noqa: E402
 import props_hall  # noqa: E402
+import props_merch  # noqa: E402
 import props_shop  # noqa: E402
 from mesher import build_part, pack, stats, unpack_preview  # noqa: E402
 
@@ -26,7 +27,7 @@ OUT_DIR = os.path.join(REPO, "src", "server", "World", "Meshes")
 
 # every model: name -> (sculpt function, the file it is sculpted in)
 MODELS = {g.name: ((lambda g=g: guards.sculpt(g)), "guards.py") for g in guards.CAST}
-for module in (props_shop, props_hall):
+for module in (props_shop, props_hall, props_merch):
     for model_name, fn in module.MODELS.items():
         MODELS[model_name] = (fn, os.path.basename(module.__file__))
 
@@ -52,6 +53,7 @@ def build(name: str, preview_dir: str | None):
                     "c": list(part.color),
                     "m": part.material,
                     "r": part.reflectance,
+                    "t": part.transparency,
                     "v": [round(float(x), 4) for x in v.ravel()],
                     "n": [round(float(x), 3) for x in n.ravel()],
                     "i": [int(x) for x in m.faces.ravel()],
@@ -148,6 +150,7 @@ def write_luau(name: str, sc, parts_out, source: str):
             f"\t\t\tcolor = {_nums(part.color)},",
             f'\t\t\tmaterial = "{part.material}",',
             f"\t\t\treflectance = {_num(part.reflectance)},",
+            *([f"\t\t\ttransparency = {_num(part.transparency)},"] if part.transparency > 0 else []),
             f'\t\t\tdata = packed("{part.name}", {piece_counts[part.name]}),',
             "\t\t},",
         ]
