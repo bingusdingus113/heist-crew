@@ -10,6 +10,9 @@ local MeshKit = require(script.Parent.MeshKit)
 -- the sculpted models (tools/sculpt), each a MeshKit.ModelData
 local Meshes = {
 	GetawayVan = require(script.Parent.Meshes.GetawayVan) :: MeshKit.ModelData,
+	TrafficCone = require(script.Parent.Meshes.TrafficCone) :: MeshKit.ModelData,
+	Bollard = require(script.Parent.Meshes.Bollard) :: MeshKit.ModelData,
+	StreetLamp = require(script.Parent.Meshes.StreetLamp) :: MeshKit.ModelData,
 	LittleGouda = require(script.Parent.Meshes.LittleGouda) :: MeshKit.ModelData,
 	ShopCounter = require(script.Parent.Meshes.ShopCounter) :: MeshKit.ModelData,
 	Till = require(script.Parent.Meshes.Till) :: MeshKit.ModelData,
@@ -526,41 +529,38 @@ end
 
 function Props.cone(parent: Instance, base: CFrame): Model
 	local m = Build.model(parent, "TrafficCone")
-	box(m, "Foot", Vector3.new(1.6, 0.2, 1.6), at(base, 0, 0.1, 0), C.Orange)
-	local sizes = { 1.15, 1.0, 0.85, 0.7, 0.55, 0.4 }
-	for i, d in sizes do
-		post(
-			m,
-			"Ring",
-			0.4,
-			d,
-			at(base, 0, 0.2 + (i - 1) * 0.4, 0),
-			if i == 3 or i == 4 then C.White else C.Orange,
-			if i == 1 then nil else DECOR
-		)
-	end
+	local foot = box(m, "Foot", Vector3.new(1.6, 0.2, 1.6), at(base, 0, 0.1, 0), C.Orange, HIDDEN)
+	box(m, "Body", Vector3.new(0.9, 2.4, 0.9), at(base, 0, 1.4, 0), C.Orange, HIDDEN)
+	MeshKit.place(m, Meshes.TrafficCone, base, { shadows = false })
+	m.PrimaryPart = foot
 	return m
 end
 
 function Props.bollard(parent: Instance, base: CFrame): Model
 	local m = Build.model(parent, "Bollard")
-	post(m, "Body", 3, 1, base, C.Stripe)
-	post(m, "Band", 0.4, 1.04, base * CFrame.new(0, 2.1, 0), C.Black, DECOR)
-	ball(m, "Cap", 1, base * CFrame.new(0, 3, 0), C.Stripe, DECOR)
+	local body = post(m, "Body", 3.2, 1, base, C.Stripe, HIDDEN)
+	MeshKit.place(m, Meshes.Bollard, base)
+	m.PrimaryPart = body
 	return m
 end
 
+-- Cast-iron street lamp, 15.6 tall, its lantern hanging over -Z.
 function Props.lampPost(parent: Instance, base: CFrame): Model
 	local m = Build.model(parent, "LampPost")
-	post(m, "Foot", 0.8, 1.6, base, C.Charcoal)
-	post(m, "Pole", 15, 0.6, base, C.Charcoal)
-	box(m, "Arm", Vector3.new(0.4, 0.4, 3.4), at(base, 0, 14.6, -1.5), C.Charcoal, DECOR)
-	box(m, "Head", Vector3.new(1.8, 0.7, 2.4), at(base, 0, 14.6, -3.4), C.Charcoal, DECOR)
-	local lamp = box(m, "Lamp", Vector3.new(1.5, 0.15, 2.1), at(base, 0, 14.2, -3.4), C.WarmLight, {
-		decor = true,
-		Material = Enum.Material.Neon,
-	})
-	Build.spotLight(lamp, Enum.NormalId.Bottom, C.WarmLight, 34, 100, 2.2)
+	local pole = post(m, "Pole", 15, 0.6, base, C.Charcoal, HIDDEN)
+	post(m, "Foot", 2.4, 1.5, base, C.Charcoal, HIDDEN)
+	local data = Meshes.StreetLamp
+	MeshKit.place(m, data, base)
+	local lamp = box(
+		m,
+		"Lamp",
+		Vector3.new(1, 1, 0.1),
+		MeshKit.at(data, "Lamp", base),
+		C.WarmLight,
+		{ decor = true, Transparency = 1, CastShadow = false }
+	)
+	Build.spotLight(lamp, Enum.NormalId.Front, C.WarmLight, 34, 100, 2.2)
+	m.PrimaryPart = pole
 	return m
 end
 

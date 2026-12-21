@@ -14,7 +14,10 @@
 
 local Build = require(script.Parent.Build)
 local Layout = require(script.Parent.Layout)
+local MeshKit = require(script.Parent.MeshKit)
 local Props = require(script.Parent.Props)
+
+local LaneLampMesh = require(script.Parent.Meshes.LaneLamp) :: MeshKit.ModelData
 
 local C = Build.Palette
 local box, wedge, cyl, ball, post = Build.box, Build.wedge, Build.cylinder, Build.ball, Build.post
@@ -503,9 +506,16 @@ end
 ---------------------------------------------------------------------------
 local function laneLamp(parent: Instance, base: CFrame)
 	local m = Build.model(parent, "LaneLamp")
-	post(m, "Pole", 10, 0.45, base, C.Charcoal, TRIM)
-	box(m, "Arm", Vector3.new(0.3, 0.3, 2.2), base * CFrame.new(0, 9.8, -1), C.Charcoal, TRIM)
-	box(m, "Lamp", Vector3.new(1.1, 0.4, 1.4), base * CFrame.new(0, 9.6, -2.1), C.WarmLight, GLOW)
+	post(
+		m,
+		"Pole",
+		10,
+		0.45,
+		base,
+		C.Charcoal,
+		{ Transparency = 1, CastShadow = false, CanQuery = false, CanTouch = false }
+	)
+	MeshKit.place(m, LaneLampMesh, base, { shadows = false })
 end
 
 -- A billboard on a roof. `base` is on the roof, facing out (-Z).

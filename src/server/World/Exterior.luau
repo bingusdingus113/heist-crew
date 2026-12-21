@@ -14,6 +14,12 @@ local Props = require(script.Parent.Props)
 -- the sculpted models (tools/sculpt), each a MeshKit.ModelData
 local Meshes = {
 	Hatchback = require(script.Parent.Meshes.Hatchback) :: MeshKit.ModelData,
+	PlazaLamp = require(script.Parent.Meshes.PlazaLamp) :: MeshKit.ModelData,
+	ParkBench = require(script.Parent.Meshes.ParkBench) :: MeshKit.ModelData,
+	StreetBin = require(script.Parent.Meshes.StreetBin) :: MeshKit.ModelData,
+	FireHydrant = require(script.Parent.Meshes.FireHydrant) :: MeshKit.ModelData,
+	Mailbox = require(script.Parent.Meshes.Mailbox) :: MeshKit.ModelData,
+	BusShelter = require(script.Parent.Meshes.BusShelter) :: MeshKit.ModelData,
 	PoliceCar = require(script.Parent.Meshes.PoliceCar) :: MeshKit.ModelData,
 }
 
@@ -56,49 +62,36 @@ end
 ---------------------------------------------------------------------------
 local function plazaLamp(parent: Instance, base: CFrame)
 	local m = Build.model(parent, "PlazaLamp")
-	post(m, "Foot", 1.2, 1.4, base, LAMP_GREEN)
-	post(m, "Pole", 11, 0.5, base, LAMP_GREEN)
-	box(m, "CrossArm", Vector3.new(4, 0.3, 0.3), base * CFrame.new(0, 10.6, 0), LAMP_GREEN, DECOR)
-	for _, x in { -2, 2 } do
-		local globe = ball(m, "Globe", 1.4, base * CFrame.new(x, 11.5, 0), C.WarmLight, {
-			decor = true,
-			Material = Enum.Material.Neon,
-		})
-		post(m, "Cap", 0.3, 0.8, base * CFrame.new(x, 12.1, 0), LAMP_GREEN, DECOR)
-		if x > 0 then
-			Build.pointLight(globe, C.WarmLight, 24, 1.1, true)
-		end
-	end
-	ball(m, "Finial", 0.5, base * CFrame.new(0, 11.3, 0), C.Brass, DECOR)
+	post(m, "Foot", 2.2, 1.3, base, LAMP_GREEN, HIDDEN)
+	post(m, "Pole", 10.8, 0.5, base, LAMP_GREEN, HIDDEN)
+	local data = Meshes.PlazaLamp
+	MeshKit.place(m, data, base)
+	local globe = box(
+		m,
+		"Globe",
+		Vector3.new(1, 1, 1),
+		MeshKit.at(data, "GlobeR", base),
+		C.WarmLight,
+		{ decor = true, Transparency = 1, CastShadow = false }
+	)
+	Build.pointLight(globe, C.WarmLight, 24, 1.1, true)
 	return m
 end
 
+-- A park bench, its back toward +Z.
 local function bench(parent: Instance, base: CFrame)
 	local m = Build.model(parent, "ParkBench")
-	for i = 0, 2 do
-		box(m, "Slat", Vector3.new(6, 0.2, 0.5), base * CFrame.new(0, 1.8, -0.6 + i * 0.6), C.Wood)
-	end
-	for i = 0, 1 do
-		box(
-			m,
-			"BackSlat",
-			Vector3.new(6, 0.45, 0.15),
-			base * CFrame.new(0, 2.6 + i * 0.6, 0.95) * CFrame.Angles(math.rad(-10), 0, 0),
-			C.Wood,
-			DECOR
-		)
-	end
-	for _, x in { -2.6, 2.6 } do
-		box(m, "Leg", Vector3.new(0.3, 1.8, 2), base * CFrame.new(x, 0.9, 0), C.Charcoal, DECOR)
-		box(m, "Arm", Vector3.new(0.3, 0.2, 1.8), base * CFrame.new(x, 2.6, 0.1), C.Charcoal, DECOR)
-	end
+	box(m, "Seat", Vector3.new(5.9, 1.82, 1.5), base * CFrame.new(0, 0.91, -0.03), C.Wood, HIDDEN)
+	box(m, "Back", Vector3.new(5.9, 1.9, 0.3), base * CFrame.new(0, 2.75, 0.85), C.Wood, HIDDEN)
+	MeshKit.place(m, Meshes.ParkBench, base)
 	return m
 end
 
+-- A round litter bin with a rain cap, its drum in `colour`.
 local function bin(parent: Instance, base: CFrame, colour: Color3)
 	local m = Build.model(parent, "Bin")
-	post(m, "Body", 2.8, 1.8, base, colour)
-	post(m, "Lid", 0.3, 2, base * CFrame.new(0, 2.8, 0), C.Charcoal, DECOR)
+	post(m, "Body", 3.3, 1.9, base, colour, HIDDEN)
+	MeshKit.place(m, Meshes.StreetBin, base, { colors = { Body = colour } })
 	return m
 end
 
@@ -1152,35 +1145,49 @@ local function street(parent: Instance)
 	for _, x in { -60, 0, 60, 120, 180 } do
 		Props.lampPost(m, CFrame.new(x, F, 83) * FACE_SOUTH)
 	end
-	-- fire hydrant, post box, bus stop
-	local hydrant = CFrame.new(-30, F, 50.5)
-	post(m, "Hydrant", 2, 1, hydrant, C.Red)
-	ball(m, "HydrantCap", 1, hydrant * CFrame.new(0, 2, 0), C.Red, DECOR)
-	cyl(m, "HydrantNozzle", 1.6, 0.5, hydrant * CFrame.new(0, 1.4, 0), C.Red, DECOR)
-	local postbox = CFrame.new(150, F, 50)
-	box(m, "PostBox", Vector3.new(2, 3.6, 2), postbox * CFrame.new(0, 1.8, 0), C.Navy)
-	box(m, "PostBoxTop", Vector3.new(2.3, 0.4, 2.3), postbox * CFrame.new(0, 3.8, 0), C.Navy, DECOR)
-	local stop = CFrame.new(40, F, 80) * FACE_SOUTH
-	box(m, "ShelterRoof", Vector3.new(10, 0.4, 4), stop * CFrame.new(0, 8, 0.4), C.Charcoal)
-	box(
+	-- fire hydrant, mailbox, bus stop
+	local hydrant = CFrame.new(-30, F, 50.5) * FACE_SOUTH
+	post(m, "Hydrant", 2.3, 1.1, hydrant, C.Red, HIDDEN)
+	MeshKit.place(m, Meshes.FireHydrant, hydrant)
+	local mailbox = CFrame.new(150, F, 50) * FACE_SOUTH
+	box(m, "Mailbox", Vector3.new(2.2, 4, 2.1), mailbox * CFrame.new(0, 2, 0), C.Navy, HIDDEN)
+	MeshKit.place(m, Meshes.Mailbox, mailbox)
+	Exhibits.writeOn(
 		m,
-		"ShelterBack",
-		Vector3.new(10, 6, 0.2),
-		stop * CFrame.new(0, 4.6, 2.2),
-		Color3.fromRGB(170, 210, 230),
-		{
-			Material = Enum.Material.Glass,
-			Transparency = 0.5,
-		}
+		Meshes.Mailbox,
+		"Label",
+		mailbox,
+		"MAIL",
+		{ color = C.Navy, font = Enum.Font.GothamBlack }
 	)
-	for _, x in { -4.8, 4.8 } do
-		box(m, "ShelterPost", Vector3.new(0.3, 8, 0.3), stop * CFrame.new(x, 4, 2), C.Charcoal, DECOR)
+	local stop = CFrame.new(34, F, 80) -- open toward the street, clear of the shops' awnings
+	local shelter = Meshes.BusShelter
+	box(m, "ShelterRoof", Vector3.new(10.4, 0.6, 4), stop * CFrame.new(0, 8.2, 0.35), C.Charcoal, HIDDEN)
+	box(m, "ShelterBack", Vector3.new(10, 7.6, 0.3), stop * CFrame.new(0, 3.8, 2), C.Charcoal, HIDDEN)
+	box(m, "ShelterEnd", Vector3.new(0.3, 7.6, 3), stop * CFrame.new(-4.85, 3.8, 0.55), C.Charcoal, HIDDEN)
+	box(m, "ShelterPost", Vector3.new(0.3, 8, 0.3), stop * CFrame.new(4.85, 4, -0.9), C.Charcoal, HIDDEN)
+	box(m, "ShelterBench", Vector3.new(5.8, 1.9, 1.1), stop * CFrame.new(-1.8, 0.95, 1.4), C.Steel, HIDDEN)
+	box(m, "BusPole", Vector3.new(0.3, 9, 0.3), stop * CFrame.new(-5.8, 4.5, -0.3), C.Steel, HIDDEN)
+	MeshKit.place(m, shelter, stop)
+	Exhibits.writeOn(m, shelter, "Ad", stop, "SEE THE\nGRAND GOUDA\n🧀\nTONIGHT ONLY", { color = C.Cheese })
+	for _, side in { "BusSign", "BusSignBack" } do
+		Exhibits.writeOn(
+			m,
+			shelter,
+			side,
+			stop,
+			"🚌\nBUS",
+			{ color = C.Navy, font = Enum.Font.GothamBlack }
+		)
 	end
-	local ad = box(m, "ShelterAd", Vector3.new(3.4, 4.6, 0.1), stop * CFrame.new(3, 4.4, 2.05), C.Navy, DECOR)
-	Build.text(ad, Enum.NormalId.Front, "SEE THE\nGRAND GOUDA\n🧀\nTONIGHT ONLY", { color = C.Cheese })
-	box(m, "ShelterBench", Vector3.new(6, 0.4, 1.4), stop * CFrame.new(-1.6, 1.8, 1.3), C.Wood)
-	local busSign = box(m, "BusSign", Vector3.new(1.6, 1.6, 0.2), stop * CFrame.new(-5.6, 9.4, 0), C.White)
-	Build.text(busSign, Enum.NormalId.Front, "🚌", { color = C.Navy })
+	Exhibits.writeOn(
+		m,
+		shelter,
+		"Timetable",
+		stop,
+		"BUS 7\nevery 20 min\n(not at night)",
+		{ color = C.Black, font = Enum.Font.GothamBold }
+	)
 	-- parked cars along both kerbs (the dock's entrance and the crossing are kept clear)
 	for _, spot in
 		{
