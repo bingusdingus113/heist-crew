@@ -353,6 +353,34 @@ local function car(parent: Instance, base: CFrame, colour: Color3, plate: string
 	return m
 end
 
+-- The town's only police car, parked for the night with its lights off.
+local function policeCar(parent: Instance, base: CFrame)
+	local m = car(parent, base, C.White, "COP 1")
+	m.Name = "PoliceCar"
+	box(m, "LightBarRed", Vector3.new(1.8, 0.5, 1), base * CFrame.new(-0.9, 5.65, 0.6), C.RedDark, DECOR)
+	box(m, "LightBarBlue", Vector3.new(1.8, 0.5, 1), base * CFrame.new(0.9, 5.65, 0.6), C.Navy, DECOR)
+	box(m, "Bonnet", Vector3.new(5.44, 0.1, 3.2), base * CFrame.new(0, 3.22, -3.6), C.Navy, DECOR)
+	for _, side in { -1, 1 } do
+		local panel = box(
+			m,
+			"DoorPanel",
+			Vector3.new(0.06, 1, 4.2),
+			base * CFrame.new(side * 2.73, 2.3, 0.4),
+			C.Navy,
+			DECOR
+		)
+		Build.text(
+			panel,
+			if side > 0 then Enum.NormalId.Right else Enum.NormalId.Left,
+			"POLICE",
+			{ color = C.White, font = Enum.Font.GothamBlack }
+		)
+	end
+	local note = box(m, "Note", Vector3.new(2.2, 0.06, 1.4), base * CFrame.new(0, 5.42, 2.6), C.Stripe, DECOR)
+	Build.text(note, Enum.NormalId.Top, "BACK AT 9\nzzz", { color = C.Black, font = Enum.Font.GothamBlack })
+	return m
+end
+
 local function forklift(parent: Instance, base: CFrame)
 	local m = Build.model(parent, "Forklift")
 	box(m, "Body", Vector3.new(4, 2.6, 6), base * CFrame.new(0, 2.1, 0.6), C.Orange)
@@ -1079,6 +1107,25 @@ local function street(parent: Instance)
 	box(m, "ShelterBench", Vector3.new(6, 0.4, 1.4), stop * CFrame.new(-1.6, 1.8, 1.3), C.Wood)
 	local busSign = box(m, "BusSign", Vector3.new(1.6, 1.6, 0.2), stop * CFrame.new(-5.6, 9.4, 0), C.White)
 	Build.text(busSign, Enum.NormalId.Front, "🚌", { color = C.Navy })
+	-- parked cars along both kerbs (the dock's entrance and the crossing are kept clear)
+	for _, spot in
+		{
+			{ x = -78, colour = Color3.fromRGB(214, 90, 70), plate = "BRIE 4U" },
+			{ x = 132, colour = Color3.fromRGB(90, 150, 110), plate = "CURD 22" },
+			{ x = 172, colour = Color3.fromRGB(236, 196, 80), plate = "MOO 101" },
+		}
+	do
+		car(m, CFrame.new(spot.x, ROAD, 55.6) * FACE_WEST, spot.colour, spot.plate)
+	end
+	for _, spot in
+		{
+			{ x = -30, colour = Color3.fromRGB(110, 130, 200), plate = "FETA 9" },
+			{ x = 150, colour = Color3.fromRGB(170, 110, 180), plate = "EDAM 5" },
+		}
+	do
+		car(m, CFrame.new(spot.x, ROAD, 73.4) * FACE_EAST, spot.colour, spot.plate)
+	end
+	policeCar(m, CFrame.new(115.5, ROAD, 73.4) * FACE_EAST)
 
 	-- shops across the street
 	local shops: { Shop } = {
