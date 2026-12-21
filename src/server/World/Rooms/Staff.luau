@@ -7,14 +7,44 @@ local World = script.Parent.Parent
 local Arch = require(World.Arch)
 local Build = require(World.Build)
 local Layout = require(World.Layout)
+local MeshKit = require(World.MeshKit)
 local Props = require(World.Props)
 local Shell = require(World.Shell)
 local Exhibits = require(World.ExhibitProps)
+
+-- sculpted models (tools/sculpt/props_staff.py)
+local Meshes = {
+	BackDoorLeaf = require(World.Meshes.BackDoorLeaf) :: MeshKit.ModelData,
+	BirthdayCake = require(World.Meshes.BirthdayCake) :: MeshKit.ModelData,
+	BreakChair = require(World.Meshes.BreakChair) :: MeshKit.ModelData,
+	BreakTable = require(World.Meshes.BreakTable) :: MeshKit.ModelData,
+	CheeseMug = require(World.Meshes.CheeseMug) :: MeshKit.ModelData,
+	CheeseWedge = require(World.Meshes.CheeseWedge) :: MeshKit.ModelData,
+	CoatStand = require(World.Meshes.CoatStand) :: MeshKit.ModelData,
+	CoffeeMaker = require(World.Meshes.CoffeeMaker) :: MeshKit.ModelData,
+	CorkBoard = require(World.Meshes.CorkBoard) :: MeshKit.ModelData,
+	DoorLeaf = require(World.Meshes.DoorLeaf) :: MeshKit.ModelData,
+	Extinguisher = require(World.Meshes.Extinguisher) :: MeshKit.ModelData,
+	Fridge = require(World.Meshes.Fridge) :: MeshKit.ModelData,
+	Kitchenette = require(World.Meshes.Kitchenette) :: MeshKit.ModelData,
+	Microwave = require(World.Meshes.Microwave) :: MeshKit.ModelData,
+	SlatBench5 = require(World.Meshes.SlatBench5) :: MeshKit.ModelData,
+	Sofa = require(World.Meshes.Sofa) :: MeshKit.ModelData,
+	SwingDoor = require(World.Meshes.SwingDoor) :: MeshKit.ModelData,
+	TimeClock = require(World.Meshes.TimeClock) :: MeshKit.ModelData,
+	VendingMachine = require(World.Meshes.VendingMachine) :: MeshKit.ModelData,
+	WallClock = require(World.Meshes.WallClock) :: MeshKit.ModelData,
+	WallTV = require(World.Meshes.WallTV) :: MeshKit.ModelData,
+}
 
 local C = Build.Palette
 local box, wedge, cyl, ball, post = Build.box, Build.wedge, Build.cylinder, Build.ball, Build.post
 local ALONG_Z = Build.ALONG_Z
 local DECOR = { decor = true }
+-- invisible stand-ins that give a sculpted model its collisions
+local HIDDEN = { Transparency = 1, CastShadow = false, CanQuery = false, CanTouch = false }
+-- an invisible spot to hang a light or a label on
+local SPOT = { decor = true, Transparency = 1, CastShadow = false }
 local F = Layout.FLOOR
 local ROOM = Layout.Staff
 local TOP = F + ROOM.height
@@ -72,6 +102,7 @@ local function panelLight(parent: Instance, x: number, z: number, on: boolean)
 end
 
 -- A door leaf standing open: hinged at `hinge` (floor level) and reaching out along `dir`.
+-- The sculpted leaf is 4.8 x 8.4; `colour` paints it.
 local function openLeaf(
 	parent: Instance,
 	hinge: Vector3,
@@ -81,43 +112,47 @@ local function openLeaf(
 	colour: Color3
 )
 	local centre = hinge + dir * (width / 2) + Vector3.new(0, height / 2, 0)
-	local leaf = CFrame.lookAt(centre, centre + dir)
-	box(parent, "DoorLeaf", Vector3.new(0.3, height, width), leaf, colour)
-	for _, side in { -1, 1 } do
-		ball(parent, "DoorKnob", 0.35, leaf * CFrame.new(side * 0.3, -0.6, -width / 2 + 0.5), C.Chrome, DECOR)
+	box(
+		parent,
+		"DoorLeaf",
+		Vector3.new(0.3, height, width),
+		CFrame.lookAt(centre, centre + dir),
+		colour,
+		HIDDEN
+	)
+	MeshKit.place(parent, Meshes.DoorLeaf, CFrame.lookAt(hinge, hinge + dir), { colors = { Leaf = colour } })
+end
+
+-- Words that glow on a screen or display, whatever the room's light.
+local function glowing(board: Part)
+	local gui = board:FindFirstChildOfClass("SurfaceGui")
+	if gui then
+		gui.LightInfluence = 0
 	end
 end
 
 local function clock(parent: Instance, base: CFrame)
-	cyl(parent, "Clock", 0.3, 2, base * CFrame.new(0, 0, -0.15) * ALONG_Z, C.White, DECOR)
-	cyl(parent, "ClockRim", 0.25, 2.2, base * CFrame.new(0, 0, -0.1) * ALONG_Z, C.Charcoal, DECOR)
-	box(
-		parent,
-		"HourHand",
-		Vector3.new(0.12, 0.6, 0.05),
-		base * CFrame.new(0.15, 0.2, -0.33) * CFrame.Angles(0, 0, math.rad(-40)),
-		C.Black,
-		DECOR
-	)
-	box(
-		parent,
-		"MinuteHand",
-		Vector3.new(0.08, 0.85, 0.05),
-		base * CFrame.new(-0.1, -0.35, -0.34) * CFrame.Angles(0, 0, math.rad(160)),
-		C.Black,
-		DECOR
-	)
+	MeshKit.place(parent, Meshes.WallClock, base)
 end
 
 local function extinguisher(parent: Instance, base: CFrame)
 	local m = Build.model(parent, "Extinguisher")
-	box(m, "Bracket", Vector3.new(0.8, 0.3, 0.3), base * CFrame.new(0, 2.6, -0.15), C.Charcoal, DECOR)
-	post(m, "Tank", 2.2, 0.9, base * CFrame.new(0, 0.9, -0.6), C.Red, DECOR)
-	post(m, "Neck", 0.4, 0.35, base * CFrame.new(0, 3.1, -0.6), C.Charcoal, DECOR)
-	box(m, "Hose", Vector3.new(0.15, 1.2, 0.15), base * CFrame.new(0.4, 2.6, -0.9), C.Black, DECOR)
-	local sign = box(m, "Sign", Vector3.new(1, 1, 0.05), base * CFrame.new(0, 4.4, -0.03), C.Red, DECOR)
-	Build.text(sign, Enum.NormalId.Front, "FIRE", { color = C.White, font = Enum.Font.GothamBlack })
+	MeshKit.place(m, Meshes.Extinguisher, base)
+	Exhibits.writeOn(
+		m,
+		Meshes.Extinguisher,
+		"Sign",
+		base,
+		"FIRE",
+		{ color = C.White, font = Enum.Font.GothamBlack }
+	)
 	return m
+end
+
+-- A teal stacking chair, its back toward +Z.
+local function breakChair(parent: Instance, base: CFrame)
+	box(parent, "Seat", Vector3.new(1.8, 0.3, 1.8), base * CFrame.new(0, 1.95, 0), C.Teal, HIDDEN)
+	MeshKit.place(parent, Meshes.BreakChair, base)
 end
 
 local function chair(parent: Instance, base: CFrame, colour: Color3)
@@ -219,51 +254,46 @@ local function corridor(parent: Instance)
 	for _, side in { -1, 1 } do
 		local hingeX = hallDoor.x + side * hallDoor.width / 2
 		local leaf = CFrame.new(hingeX - side * 0.45, F + 4.6, SOUTH - 2.1) * yaw(side * 8)
-		box(m, "SwingDoor", Vector3.new(0.3, 9, 3.8), leaf, Color3.fromRGB(150, 160, 176))
-		cyl(m, "Porthole", 0.35, 1.4, leaf * CFrame.new(0, 2, 0), Color3.fromRGB(170, 210, 230), {
-			decor = true,
-			Material = Enum.Material.Glass,
-			Transparency = 0.3,
-		})
-		box(m, "Kickplate", Vector3.new(0.36, 1.2, 3.6), leaf * CFrame.new(0, -3.8, 0), C.Steel, DECOR)
+		box(m, "SwingDoor", Vector3.new(0.3, 9, 3.8), leaf, Color3.fromRGB(150, 160, 176), HIDDEN)
+		MeshKit.place(m, Meshes.SwingDoor, leaf)
 	end
 
 	-- the back door, propped open on the alley with a wedge of cheese
 	local back = Layout.Doors.StaffBack
 	local hinge = Vector3.new(back.x - back.width / 2 + 0.2, F, ROOM.z0 - 0.6)
 	local swing = Vector3.new(math.cos(math.rad(70)), 0, -math.sin(math.rad(70)))
-	local leafWidth = back.width - 0.4
-	openLeaf(m, hinge, swing, leafWidth, back.height - 0.2, Color3.fromRGB(70, 110, 96))
-	local leafMid = hinge + swing * (leafWidth / 2)
-	local leafCf = CFrame.lookAt(leafMid + Vector3.new(0, 4.5, 0), leafMid + Vector3.new(0, 4.5, 0) + swing)
+	local leafWidth, leafHeight = back.width - 0.4, back.height - 0.2
+	local leafMid = hinge + swing * (leafWidth / 2) + Vector3.new(0, leafHeight / 2, 0)
 	box(
 		m,
-		"PushBar",
-		Vector3.new(0.3, 0.3, leafWidth - 1.4),
-		leafCf * CFrame.new(0.3, -0.5, 0),
-		C.Chrome,
-		DECOR
+		"BackDoor",
+		Vector3.new(0.3, leafHeight, leafWidth),
+		CFrame.lookAt(leafMid, leafMid + swing),
+		Color3.fromRGB(70, 110, 96),
+		HIDDEN
 	)
-	box(
+	local leafBase = CFrame.lookAt(hinge, hinge + swing)
+	MeshKit.place(m, Meshes.BackDoorLeaf, leafBase)
+	Exhibits.writeOn(
 		m,
-		"DoorWindow",
-		Vector3.new(0.4, 2, 1.2),
-		leafCf * CFrame.new(0, 2, 0),
-		Color3.fromRGB(170, 210, 230),
-		{
-			decor = true,
-			Material = Enum.Material.Glass,
-			Transparency = 0.3,
-		}
+		Meshes.BackDoorLeaf,
+		"Sign",
+		leafBase,
+		"STAFF ONLY",
+		{ color = C.RedDark, font = Enum.Font.GothamBlack }
 	)
+	-- the wedge's point goes under the door
 	local stopAt = hinge + swing * (leafWidth - 0.4) + Vector3.new(0.9, 0, 0)
+	local inward = (leafBase.RightVector * -1)
 	wedge(
 		m,
 		"DoorstopCheese",
 		Vector3.new(1.2, 1, 2),
 		CFrame.lookAt(stopAt + Vector3.new(0, 0.5, 0), stopAt + Vector3.new(0, 0.5, 0) + swing),
-		C.Cheese
+		C.Cheese,
+		HIDDEN
 	)
+	MeshKit.place(m, Meshes.CheeseWedge, CFrame.lookAt(stopAt, stopAt + inward) * yaw(90), { scale = 2.6 })
 	Props.exitSign(m, CFrame.new(back.x, F + back.height + 1.4, NORTH) * FACE_SOUTH)
 	Props.wallSign(
 		m,
@@ -277,15 +307,7 @@ local function corridor(parent: Instance)
 
 	-- notice board, time clock, coat rack, extinguisher, bench, clock
 	local board = CFrame.new(x0, F + 6, -62.4) * FACE_EAST
-	box(
-		m,
-		"NoticeBoard",
-		Vector3.new(6, 4, 0.3),
-		board * CFrame.new(0, 0, -0.15),
-		Color3.fromRGB(196, 150, 100),
-		DECOR
-	)
-	box(m, "BoardFrame", Vector3.new(6.4, 4.4, 0.2), board * CFrame.new(0, 0, -0.1), C.WoodDark, DECOR)
+	MeshKit.place(m, Meshes.CorkBoard, board)
 	local notes = {
 		{ "STAFF MEETING\nWho keeps eating\nthe exhibits?", C.Cream, -1.6, 0.8 },
 		{ "NIGHT SHIFT:\nGARY", C.Cheese, 1.5, 1 },
@@ -309,66 +331,36 @@ local function corridor(parent: Instance)
 			note[1] :: string,
 			{ color = C.Black, font = Enum.Font.PermanentMarker }
 		)
-		ball(
-			m,
-			"Pin",
-			0.18,
-			board * CFrame.new(note[3] :: number, (note[4] :: number) + 0.7, -0.38),
-			C.Red,
-			DECOR
-		)
 	end
 	local clockIn = CFrame.new(x1, F + 4.5, -60) * FACE_WEST
-	box(m, "TimeClock", Vector3.new(1.6, 2, 0.8), clockIn * CFrame.new(0, 0, -0.4), C.Cream, DECOR)
-	local face = box(
-		m,
-		"TimeClockFace",
-		Vector3.new(1, 0.6, 0.05),
-		clockIn * CFrame.new(0, 0.5, -0.83),
-		C.Black,
-		DECOR
-	)
-	Build.text(face, Enum.NormalId.Front, "03:14", { color = C.Red, font = Enum.Font.Code })
-	box(
-		m,
-		"CardRack",
-		Vector3.new(2, 3, 0.4),
-		clockIn * CFrame.new(0, 0.2, -0.2) * CFrame.new(-2, 0, 0),
-		C.Steel,
-		DECOR
-	)
-	for i = 0, 4 do
-		box(
+	MeshKit.place(m, Meshes.TimeClock, clockIn)
+	glowing(
+		Exhibits.writeOn(
 			m,
-			"Card",
-			Vector3.new(0.5, 0.9, 0.05),
-			clockIn * CFrame.new(-2.6 + (i % 3) * 0.6, 1 - math.floor(i / 3) * 1.2, -0.45),
-			C.White,
-			DECOR
+			Meshes.TimeClock,
+			"Face",
+			clockIn,
+			"03:14",
+			{ color = C.Red, font = Enum.Font.Code }
 		)
-	end
+	)
+	Exhibits.writeOn(
+		m,
+		Meshes.TimeClock,
+		"Brand",
+		clockIn,
+		"PUNCH-O-MATIC",
+		{ color = C.Black, font = Enum.Font.GothamBold }
+	)
 	extinguisher(m, CFrame.new(x1, F, -70) * FACE_WEST)
 	clock(m, CFrame.new(x1, F + 10, -56) * FACE_WEST)
-	local rack = CFrame.new(x0 + 1.2, F, NORTH + 2)
-	post(m, "CoatRack", 6, 0.3, rack, C.WoodDark, DECOR)
-	post(m, "CoatRackFoot", 0.3, 1.6, rack, C.WoodDark)
-	for i = 0, 3 do
-		box(
-			m,
-			"Peg",
-			Vector3.new(0.15, 0.15, 0.8),
-			rack * CFrame.new(0, 5.6, 0) * yaw(i * 90) * CFrame.new(0, 0, -0.4),
-			C.WoodDark,
-			DECOR
-		)
-	end
-	box(m, "Coat", Vector3.new(1.4, 3.2, 0.7), rack * CFrame.new(0, 4.1, -0.7), C.Navy, DECOR)
-	post(m, "GuardHat", 0.5, 1.2, rack * CFrame.new(0, 6, 0), C.Navy, DECOR)
+	-- the coat stand by the back door, the guard's coat facing into the corridor
+	local rack = CFrame.new(x0 + 1.2, F, NORTH + 2) * FACE_EAST
+	post(m, "CoatRack", 6.4, 0.6, rack, C.WoodDark, HIDDEN)
+	MeshKit.place(m, Meshes.CoatStand, rack)
 	local bench = CFrame.new(x0 + 1.1, F, -68) * FACE_EAST
-	box(m, "Bench", Vector3.new(5, 0.4, 1.6), bench * CFrame.new(0, 1.6, 0), C.WoodLight)
-	for _, x in { -2, 2 } do
-		box(m, "BenchLeg", Vector3.new(0.3, 1.4, 1.4), bench * CFrame.new(x, 0.7, 0), C.Charcoal, DECOR)
-	end
+	box(m, "Bench", Vector3.new(5, 0.4, 1.6), bench * CFrame.new(0, 1.6, 0), C.WoodLight, HIDDEN)
+	MeshKit.place(m, Meshes.SlatBench5, bench)
 
 	for _, z in { -52, -64, -76 } do
 		panelLight(m, cx, z, z ~= -64)
@@ -384,125 +376,70 @@ local function breakRoom(parent: Instance)
 	local north = BREAK_Z + PART / 2 -- inside face of the partition
 	local east = CORRIDOR_W - PART / 2
 
-	-- kitchenette along the partition
+	-- kitchenette along the partition, with the microwave and the coffee maker on it
 	local counter = CFrame.new(38, F, north + 1.2) * FACE_SOUTH
-	box(
-		m,
-		"Cabinets",
-		Vector3.new(14, 3, 2.4),
-		counter * CFrame.new(0, 1.5, 0),
-		Color3.fromRGB(110, 150, 170)
-	)
-	box(m, "Worktop", Vector3.new(14.2, 0.3, 2.6), counter * CFrame.new(0, 3.15, 0), C.Cream)
-	for i = -3, 3 do
-		box(
+	box(m, "Cabinets", Vector3.new(14.2, 3.3, 2.6), counter * CFrame.new(0, 1.65, -0.05), C.Cream, HIDDEN)
+	MeshKit.place(m, Meshes.Kitchenette, counter)
+	local oven = counter * CFrame.new(2, 3.3, 0.2)
+	MeshKit.place(m, Meshes.Microwave, oven)
+	glowing(
+		Exhibits.writeOn(
 			m,
-			"CabinetLine",
-			Vector3.new(0.08, 2.6, 0.05),
-			counter * CFrame.new(i * 2, 1.6, -1.22),
-			C.Charcoal,
-			DECOR
+			Meshes.Microwave,
+			"Display",
+			oven,
+			"12:00",
+			{ color = Color3.fromRGB(90, 255, 140), font = Enum.Font.Code }
 		)
-	end
-	box(m, "Sink", Vector3.new(2.4, 0.2, 1.6), counter * CFrame.new(-3, 3.25, 0), C.Steel, DECOR)
-	box(m, "Tap", Vector3.new(0.2, 1, 0.2), counter * CFrame.new(-3, 3.8, 0.8), C.Chrome, DECOR)
-	box(m, "Microwave", Vector3.new(2.4, 1.5, 1.6), counter * CFrame.new(2, 4.05, 0.2), C.White, DECOR)
-	box(
-		m,
-		"MicrowaveDoor",
-		Vector3.new(1.6, 1.1, 0.05),
-		counter * CFrame.new(1.7, 4.05, -0.62),
-		C.Charcoal,
-		DECOR
 	)
-	box(m, "CoffeeMachine", Vector3.new(1.4, 2, 1.4), counter * CFrame.new(5.2, 4.3, 0.2), C.Charcoal, DECOR)
-	post(m, "CoffeePot", 0.8, 0.8, counter * CFrame.new(5.2, 3.35, -0.3), Color3.fromRGB(80, 50, 30), DECOR)
-	box(
-		m,
-		"Cupboards",
-		Vector3.new(14, 3, 1.6),
-		counter * CFrame.new(0, 8, 0.4),
-		Color3.fromRGB(110, 150, 170),
-		DECOR
-	)
+	MeshKit.place(m, Meshes.CoffeeMaker, counter * CFrame.new(5.2, 3.3, 0.1))
 	-- the fridge, with a note
 	local fridge = CFrame.new(47.8, F, north + 1.4) * FACE_SOUTH
-	box(m, "Fridge", Vector3.new(3, 7.2, 2.6), fridge * CFrame.new(0, 3.6, 0), C.White)
-	box(m, "FridgeLine", Vector3.new(3, 0.1, 0.05), fridge * CFrame.new(0, 5, -1.32), C.Steel, DECOR)
-	box(m, "FridgeHandle", Vector3.new(0.2, 1.6, 0.2), fridge * CFrame.new(1.1, 3.6, -1.4), C.Steel, DECOR)
-	local note = box(
+	box(m, "Fridge", Vector3.new(3, 7.2, 2.6), fridge * CFrame.new(0, 3.6, 0), C.White, HIDDEN)
+	MeshKit.place(m, Meshes.Fridge, fridge)
+	Exhibits.writeOn(
 		m,
-		"FridgeNote",
-		Vector3.new(1.6, 1.2, 0.05),
-		fridge * CFrame.new(-0.4, 6, -1.33) * CFrame.Angles(0, 0, 0.08),
-		C.Cheese,
-		DECOR
-	)
-	Build.text(
-		note,
-		Enum.NormalId.Front,
+		Meshes.Fridge,
+		"Note",
+		fridge,
 		"LABEL YOUR\nCHEESE!!",
 		{ color = C.Black, font = Enum.Font.PermanentMarker }
 	)
 	-- the vending machine, glowing
 	local vend = CFrame.new(east - 2.1, F, north + 1.5) * FACE_SOUTH
-	box(m, "Vending", Vector3.new(4, 8, 2.8), vend * CFrame.new(0, 4, 0), C.RedDark)
-	local front = box(
+	box(m, "Vending", Vector3.new(4, 8, 2.8), vend * CFrame.new(0, 4, 0), C.RedDark, HIDDEN)
+	MeshKit.place(m, Meshes.VendingMachine, vend)
+	Exhibits.writeOn(
 		m,
-		"VendingWindow",
-		Vector3.new(2.6, 5, 0.1),
-		vend * CFrame.new(-0.4, 4.8, -1.42),
-		Color3.fromRGB(255, 240, 200),
-		{
-			decor = true,
-			Material = Enum.Material.Neon,
-			Transparency = 0.2,
-		}
-	)
-	Build.pointLight(front, Color3.fromRGB(255, 230, 190), 9, 0.7)
-	local rng = Random.new(3)
-	for row = 0, 3 do
-		for col = 0, 2 do
-			box(
-				m,
-				"Snack",
-				Vector3.new(0.6, 0.8, 0.2),
-				vend * CFrame.new(-1.2 + col * 0.8, 3 + row * 1.15, -1.5),
-				({ C.Cheese, C.Orange, C.Sky, C.Leaf })[rng:NextInteger(1, 4)],
-				DECOR
-			)
-		end
-	end
-	local logo =
-		box(m, "VendingLogo", Vector3.new(3.6, 1, 0.05), vend * CFrame.new(0, 7.5, -1.43), C.Cheese, DECOR)
-	Build.text(
-		logo,
-		Enum.NormalId.Front,
+		Meshes.VendingMachine,
+		"Logo",
+		vend,
 		"SNAX (cheese only)",
 		{ color = C.RedDark, font = Enum.Font.GothamBlack }
 	)
+	local glow =
+		box(m, "VendingGlow", Vector3.new(2.6, 5, 0.1), vend * CFrame.new(0.42, 4.6, -1.6), C.WarmLight, SPOT)
+	Build.pointLight(glow, Color3.fromRGB(255, 230, 190), 9, 0.7)
 	-- table, chairs and Gary's birthday cake
 	local tableAt = CFrame.new(41, F, -55)
-	box(m, "Table", Vector3.new(6, 0.3, 3.6), tableAt * CFrame.new(0, 3, 0), C.WoodLight)
-	post(m, "TableLeg", 2.85, 0.5, tableAt, C.Charcoal)
-	box(m, "TableFoot", Vector3.new(2, 0.2, 2), tableAt * CFrame.new(0, 0.1, 0), C.Charcoal, DECOR)
+	box(m, "Table", Vector3.new(6, 0.3, 3.6), tableAt * CFrame.new(0, 3, 0), C.WoodLight, HIDDEN)
+	post(m, "TableLeg", 2.85, 0.5, tableAt, C.Charcoal, HIDDEN)
+	MeshKit.place(m, Meshes.BreakTable, tableAt)
 	for _, spot in { Vector3.new(-1.6, 0, -2.6), Vector3.new(1.6, 0, -2.6) } do
-		chair(m, tableAt * CFrame.new(spot) * FACE_SOUTH, C.Teal)
+		breakChair(m, tableAt * CFrame.new(spot) * FACE_SOUTH)
 	end
 	for _, spot in { Vector3.new(-1.6, 0, 2.6), Vector3.new(1.6, 0, 2.6) } do
-		chair(m, tableAt * CFrame.new(spot), C.Teal)
+		breakChair(m, tableAt * CFrame.new(spot))
 	end
 	local cake = tableAt * CFrame.new(0.6, 3.15, 0)
-	post(m, "Cake", 1, 2, cake, C.Pink, DECOR)
-	post(m, "Icing", 0.15, 2.05, cake * CFrame.new(0, 0.9, 0), C.White, DECOR)
-	post(m, "Candle", 0.6, 0.15, cake * CFrame.new(0, 1, 0), C.Sky, DECOR)
-	local flame = ball(
+	MeshKit.place(m, Meshes.BirthdayCake, cake)
+	local flame = box(
 		m,
-		"Flame",
-		0.25,
-		cake * CFrame.new(0, 1.75, 0),
+		"CandleLight",
+		Vector3.new(0.2, 0.2, 0.2),
+		MeshKit.at(Meshes.BirthdayCake, "Flame", cake),
 		C.WarmLight,
-		{ decor = true, Material = Enum.Material.Neon }
+		SPOT
 	)
 	Build.pointLight(flame, C.WarmLight, 6, 0.6)
 	local card = box(
@@ -519,44 +456,24 @@ local function breakRoom(parent: Instance)
 		"HAPPY B-DAY GARY",
 		{ color = C.RedDark, font = Enum.Font.PermanentMarker }
 	)
-	post(m, "Mug", 0.6, 0.5, tableAt * CFrame.new(-2.2, 3.15, -1), C.Cheese, DECOR)
+	MeshKit.place(m, Meshes.CheeseMug, tableAt * CFrame.new(-2.2, 3.15, -1) * yaw(140), { scale = 1.1 })
 	-- sofa against the west wall, TV on the corridor wall
 	local sofa = CFrame.new(WEST + 1.6, F, -52) * FACE_EAST
-	box(m, "SofaSeat", Vector3.new(6.9, 1.4, 2.5), sofa * CFrame.new(0, 1.4, 0.05), C.Purple)
-	box(m, "SofaBack", Vector3.new(7, 2.4, 0.8), sofa * CFrame.new(0, 2.8, 1.1), C.Purple)
+	box(m, "SofaSeat", Vector3.new(6.9, 1.4, 2.5), sofa * CFrame.new(0, 1.4, 0.05), C.Purple, HIDDEN)
+	box(m, "SofaBack", Vector3.new(7, 2.4, 0.8), sofa * CFrame.new(0, 2.8, 1.1), C.Purple, HIDDEN)
 	for _, x in { -3.6, 3.6 } do
-		box(
-			m,
-			"SofaArm",
-			Vector3.new(0.8, 2.45, 2.6),
-			sofa * CFrame.new(x, 1.875, 0),
-			Color3.fromRGB(116, 76, 170)
-		)
+		box(m, "SofaArm", Vector3.new(0.8, 2.45, 2.6), sofa * CFrame.new(x, 1.875, 0), C.Purple, HIDDEN)
 	end
-	box(
-		m,
-		"Cushion",
-		Vector3.new(1.4, 1.2, 0.4),
-		sofa * CFrame.new(-2, 2.6, 0.5) * CFrame.Angles(math.rad(-20), 0, math.rad(10)),
-		C.Cheese,
-		DECOR
-	)
+	MeshKit.place(m, Meshes.Sofa, sofa)
 	local tv = CFrame.new(east, F + 7, -49.9) * FACE_WEST
-	box(m, "TV", Vector3.new(6, 3.6, 0.4), tv * CFrame.new(0, 0, -0.3), C.Black)
-	local screen = box(
-		m,
-		"TVScreen",
-		Vector3.new(5.6, 3.2, 0.05),
-		tv * CFrame.new(0, 0, -0.52),
-		Color3.fromRGB(30, 60, 110),
-		DECOR
+	MeshKit.place(m, Meshes.WallTV, tv)
+	glowing(
+		Exhibits.writeOn(m, Meshes.WallTV, "Screen", tv, 'CHEESE NEWS 24\n"Grand Gouda arrives at museum"', {
+			color = C.White,
+			background = Color3.fromRGB(30, 60, 120),
+			font = Enum.Font.GothamBold,
+		})
 	)
-	local gui = Build.text(screen, Enum.NormalId.Front, 'CHEESE NEWS 24\n"Grand Gouda arrives at museum"', {
-		color = C.White,
-		background = Color3.fromRGB(30, 60, 120),
-		font = Enum.Font.GothamBold,
-	})
-	gui.LightInfluence = 0
 	-- wall: employee of the month, a clock
 	Props.poster(
 		m,
