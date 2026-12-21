@@ -30,6 +30,18 @@ local Meshes = {
 	Planter14 = require(script.Parent.Meshes.Planter14) :: MeshKit.ModelData,
 	Planter18 = require(script.Parent.Meshes.Planter18) :: MeshKit.ModelData,
 	PedimentCheese = require(script.Parent.Meshes.PedimentCheese) :: MeshKit.ModelData,
+	Dumpster = require(script.Parent.Meshes.Dumpster) :: MeshKit.ModelData,
+	Forklift = require(script.Parent.Meshes.Forklift) :: MeshKit.ModelData,
+	AirCon = require(script.Parent.Meshes.AirCon) :: MeshKit.ModelData,
+	TurbineVent = require(script.Parent.Meshes.TurbineVent) :: MeshKit.ModelData,
+	BarnLamp = require(script.Parent.Meshes.BarnLamp) :: MeshKit.ModelData,
+	FloodBase = require(script.Parent.Meshes.FloodBase) :: MeshKit.ModelData,
+	FloodHead = require(script.Parent.Meshes.FloodHead) :: MeshKit.ModelData,
+	Generator = require(script.Parent.Meshes.Generator) :: MeshKit.ModelData,
+	GasMeters = require(script.Parent.Meshes.GasMeters) :: MeshKit.ModelData,
+	Keypad = require(script.Parent.Meshes.Keypad) :: MeshKit.ModelData,
+	RoofLadder = require(script.Parent.Meshes.RoofLadder) :: MeshKit.ModelData,
+	Drainpipe = require(script.Parent.Meshes.Drainpipe) :: MeshKit.ModelData,
 }
 
 local C = Build.Palette
@@ -269,35 +281,20 @@ local function ticketBooth(parent: Instance, base: CFrame)
 	return m
 end
 
-local function dumpster(parent: Instance, base: CFrame, label: string)
+-- A commercial dumpster, 7 by 4, its body in `colour`, one lid propped open by a stuffed bag.
+-- Faces -Z; the closed lid's top (5.08 up, on the left) is where the alley cat sleeps.
+local function dumpster(parent: Instance, base: CFrame, label: string, colour: Color3)
 	local m = Build.model(parent, "Dumpster")
-	local green = Color3.fromRGB(46, 110, 70)
-	box(
+	box(m, "Body", Vector3.new(7.1, 4.5, 4.1), base * CFrame.new(0, 2.62, 0), colour, HIDDEN)
+	MeshKit.place(m, Meshes.Dumpster, base, { colors = { Body = colour } })
+	Exhibits.writeOn(
 		m,
-		"Body",
-		Vector3.new(7, 4.4, 4),
-		base * CFrame.new(0, 2.6, 0),
-		green,
-		{ Material = Enum.Material.Metal }
+		Meshes.Dumpster,
+		"Label",
+		base,
+		label,
+		{ color = C.Black, font = Enum.Font.GothamBlack }
 	)
-	for _, x in { -1.8, 1.8 } do
-		box(
-			m,
-			"Lid",
-			Vector3.new(3.4, 0.25, 4.2),
-			base * CFrame.new(x, 4.95, 0.1) * CFrame.Angles(math.rad(if x < 0 then 0 else -8), 0, 0),
-			Color3.fromRGB(36, 40, 44),
-			DECOR
-		)
-	end
-	for _, x in { -3, 3 } do
-		for _, z in { -1.6, 1.6 } do
-			ball(m, "Wheel", 0.8, base * CFrame.new(x, 0.4, z), C.Black, DECOR)
-		end
-	end
-	local sign = box(m, "Label", Vector3.new(4, 1, 0.05), base * CFrame.new(0, 3, -2.03), C.White, DECOR)
-	Build.text(sign, Enum.NormalId.Front, label, { color = C.Black, font = Enum.Font.GothamBlack })
-	box(m, "Bag", Vector3.new(1.6, 1.4, 1.6), base * CFrame.new(2.2, 5.6, 0.2) * yaw(20), C.Black, DECOR)
 	return m
 end
 
@@ -333,98 +330,62 @@ local function policeCar(parent: Instance, base: CFrame)
 	return m
 end
 
+-- A warehouse forklift with its forks out toward -Z.
 local function forklift(parent: Instance, base: CFrame)
 	local m = Build.model(parent, "Forklift")
-	box(m, "Body", Vector3.new(4, 2.6, 6), base * CFrame.new(0, 2.1, 0.6), C.Orange)
-	box(m, "Counterweight", Vector3.new(4.2, 2.2, 1.4), base * CFrame.new(0, 2.4, 3.8), C.Charcoal)
-	box(m, "Seat", Vector3.new(1.8, 1.4, 1.6), base * CFrame.new(0, 4, 1.4), C.Black, DECOR)
-	for _, x in { -1.8, 1.8 } do
-		box(m, "CagePost", Vector3.new(0.25, 4, 0.25), base * CFrame.new(x, 5.4, -0.6), C.Charcoal, DECOR)
-		box(m, "CagePost", Vector3.new(0.25, 4, 0.25), base * CFrame.new(x, 5.4, 2.8), C.Charcoal, DECOR)
-		box(m, "Mast", Vector3.new(0.4, 8, 0.5), base * CFrame.new(x * 0.6, 4.4, -2.6), C.Charcoal, DECOR)
-		box(m, "Fork", Vector3.new(0.4, 0.2, 4), base * CFrame.new(x * 0.5, 0.5, -4.6), C.Steel, DECOR)
-		for _, z in { -1.4, 2.6 } do
-			cyl(m, "Wheel", 0.9, 2, base * CFrame.new(x * 1.05, 1, z), C.Black, DECOR)
-		end
-	end
-	box(m, "CageTop", Vector3.new(3.9, 0.25, 3.7), base * CFrame.new(0, 7.4, 1.1), C.Charcoal, DECOR)
-	box(
-		m,
-		"Steering",
-		Vector3.new(0.9, 0.12, 0.9),
-		base * CFrame.new(0, 4.4, 0.2) * CFrame.Angles(math.rad(-30), 0, 0),
-		C.Black,
-		DECOR
-	)
+	box(m, "Body", Vector3.new(4, 3.4, 7), base * CFrame.new(0, 2.25, 1.0), C.Orange, HIDDEN)
+	box(m, "Mast", Vector3.new(2.4, 8, 0.6), base * CFrame.new(0, 4.4, -2.75), C.Charcoal, HIDDEN)
+	MeshKit.place(m, Meshes.Forklift, base)
 	return m
 end
 
+-- A condenser unit, 5 by 4, with a fan on top.
 local function acUnit(parent: Instance, base: CFrame)
 	local m = Build.model(parent, "AirCon")
-	box(m, "Body", Vector3.new(5, 3, 4), base * CFrame.new(0, 1.5, 0), Color3.fromRGB(196, 200, 206))
-	cyl(m, "FanRing", 0.3, 3, base * CFrame.new(0, 3.1, 0) * Build.UPRIGHT, C.Charcoal, DECOR)
-	for i = 0, 2 do
-		box(
-			m,
-			"Blade",
-			Vector3.new(0.6, 0.08, 1.3),
-			base * CFrame.new(0, 3.2, 0) * yaw(i * 120 + 15) * CFrame.new(0, 0, -0.65),
-			C.Steel,
-			DECOR
-		)
-	end
-	for i = 0, 4 do
-		box(
-			m,
-			"Grille",
-			Vector3.new(0.1, 1.8, 0.05),
-			base * CFrame.new(-2 + i, 1.5, -2.03),
-			C.Charcoal,
-			DECOR
-		)
-	end
-	box(m, "Pipe", Vector3.new(0.4, 0.4, 3), base * CFrame.new(2.2, 0.4, 2.6), C.Steel, DECOR)
+	box(m, "Body", Vector3.new(5, 3.2, 4), base * CFrame.new(0, 1.6, 0), C.Steel, HIDDEN)
+	MeshKit.place(m, Meshes.AirCon, base)
 	return m
 end
 
+-- A whirlybird roof vent.
 local function vent(parent: Instance, base: CFrame)
 	local m = Build.model(parent, "Vent")
-	post(m, "Stack", 2.2, 1.2, base, C.Steel)
-	post(m, "Cap", 0.5, 2, base * CFrame.new(0, 2.4, 0), C.Steel, DECOR)
+	post(m, "Stack", 3.1, 1.5, base, C.Steel, HIDDEN)
+	MeshKit.place(m, Meshes.TurbineVent, base, { shadows = false })
 	return m
 end
 
+-- A gooseneck barn lamp on a wall; `base` is on the wall's face, looking out of it.
 local function wallLamp(parent: Instance, base: CFrame)
 	local m = Build.model(parent, "WallLamp")
-	box(m, "Plate", Vector3.new(0.9, 1.2, 0.2), base * CFrame.new(0, 0, -0.1), C.Charcoal, DECOR)
-	box(m, "Arm", Vector3.new(0.2, 0.2, 1.2), base * CFrame.new(0, 0.5, -0.6), C.Charcoal, DECOR)
-	post(m, "Shade", 0.5, 1.4, base * CFrame.new(0, 0.6, -1.2), C.Charcoal, DECOR)
-	local bulb = ball(
-		m,
-		"Bulb",
-		0.6,
-		base * CFrame.new(0, 0.4, -1.2),
-		C.WarmLight,
-		{ decor = true, Material = Enum.Material.Neon }
-	)
-	Build.spotLight(bulb, Enum.NormalId.Bottom, C.WarmLight, 20, 90, 1.6)
+	MeshKit.place(m, Meshes.BarnLamp, base, { shadows = false })
+	local bulb =
+		box(m, "Bulb", Vector3.new(0.2, 0.2, 0.2), MeshKit.at(Meshes.BarnLamp, "Bulb", base), C.WarmLight, {
+			decor = true,
+			Transparency = 1,
+		})
+	Build.spotLight(bulb, Enum.NormalId.Front, C.WarmLight, 20, 90, 1.6)
 	return m
 end
 
-local function drainpipe(parent: Instance, x: number, z: number, top: number)
-	cyl(parent, "Drainpipe", top - F, 0.6, CFrame.new(x, (F + top) / 2, z) * Build.UPRIGHT, C.Charcoal, DECOR)
-	box(parent, "DrainShoe", Vector3.new(0.7, 0.6, 1.2), CFrame.new(x, F + 0.3, z), C.Charcoal, DECOR)
+-- A cast-iron drainpipe from the ground up to `top`; `base` is on the wall's face at the ground.
+local function drainpipe(parent: Instance, base: CFrame, top: number)
+	local m = Build.model(parent, "Drainpipe")
+	MeshKit.place(m, Meshes.Drainpipe, base, { scale = (top - base.Position.Y) / 15.08, shadows = false })
+	return m
 end
 
+-- A ground floodlight: its foot turns toward `target` and its head tilts to light it.
 local function floodlight(parent: Instance, base: CFrame, target: Vector3)
 	local m = Build.model(parent, "Floodlight")
-	box(m, "Foot", Vector3.new(1, 0.4, 1), base * CFrame.new(0, 0.2, 0), C.Charcoal, DECOR)
-	local head = CFrame.lookAt((base * CFrame.new(0, 0.9, 0)).Position, target)
-	local lamp = box(m, "Head", Vector3.new(1.2, 1, 0.8), head, C.Charcoal, DECOR)
-	box(m, "Lens", Vector3.new(1, 0.8, 0.05), head * CFrame.new(0, 0, -0.42), C.WarmLight, {
-		decor = true,
-		Material = Enum.Material.Neon,
-	})
+	local pivot = (base * CFrame.new(0, 0.95, 0)).Position
+	local foot = CFrame.lookAt(base.Position, Vector3.new(target.X, base.Position.Y, target.Z))
+	box(m, "Foot", Vector3.new(1.6, 1.4, 1.2), foot * CFrame.new(0, 0.7, 0), C.Charcoal, HIDDEN)
+	MeshKit.place(m, Meshes.FloodBase, foot)
+	local head = CFrame.lookAt(pivot, target)
+	MeshKit.place(m, Meshes.FloodHead, head)
+	local lamp =
+		box(m, "Head", Vector3.new(1.2, 1, 0.8), head, C.Charcoal, { decor = true, Transparency = 1 })
 	local light = Build.spotLight(lamp, Enum.NormalId.Front, Color3.fromRGB(255, 226, 180), 40, 45, 2.2)
 	light.Shadows = false
 	return m
@@ -824,7 +785,7 @@ local function backAreas(parent: Instance)
 		wallLamp(m, CFrame.new(-30.5, F + 10, z) * FACE_WEST)
 	end
 	for _, z in { 8, -28, -80 } do
-		drainpipe(m, -31, z, F + 16)
+		drainpipe(m, CFrame.new(-30.5, F, z) * FACE_WEST, F + 16)
 	end
 	for i, z in { -100, -104, -108 } do
 		bin(m, CFrame.new(-41.5, F, z), ({ C.Navy, Color3.fromRGB(60, 140, 80), C.Charcoal })[i])
@@ -835,9 +796,9 @@ local function backAreas(parent: Instance)
 
 	-- back alley: dumpsters, staff parking, the back door's lamp and keypad, a broken ladder
 	local back = Layout.Doors.StaffBack
-	dumpster(m, CFrame.new(42, F, -86.5), "CHEESE WASTE ONLY")
+	dumpster(m, CFrame.new(42, F, -86.5), "CHEESE WASTE ONLY", Color3.fromRGB(46, 110, 70))
 	sleepingCat(m, CFrame.new(40.2, F + 5.08, -86.3) * yaw(75))
-	dumpster(m, CFrame.new(32, F, -86.5) * yaw(8), "RECYCLING")
+	dumpster(m, CFrame.new(32, F, -86.5) * yaw(8), "RECYCLING", Color3.fromRGB(44, 92, 160))
 	for i = 0, 2 do
 		bin(
 			m,
@@ -847,11 +808,12 @@ local function backAreas(parent: Instance)
 	end
 	wallLamp(m, CFrame.new(back.x, F + back.height + 3, -82.5))
 	local keypad = CFrame.new(back.x + back.width / 2 + 1.4, F + 4.6, -82.5)
-	box(m, "Keypad", Vector3.new(0.9, 1.3, 0.3), keypad * CFrame.new(0, 0, -0.15), C.Charcoal, DECOR)
-	ball(m, "KeypadLight", 0.2, keypad * CFrame.new(0.25, 0.45, -0.32), Color3.fromRGB(80, 255, 120), {
+	local pad = Build.model(m, "Keypad")
+	box(pad, "Hitbox", Vector3.new(0.9, 1.3, 0.3), keypad * CFrame.new(0, 0, -0.15), C.Charcoal, {
 		decor = true,
-		Material = Enum.Material.Neon,
+		Transparency = 1,
 	})
+	MeshKit.place(pad, Meshes.Keypad, keypad, { shadows = false })
 	Props.wallSign(
 		m,
 		CFrame.new(back.x, F + back.height + 1.3, -82.5),
@@ -881,19 +843,7 @@ local function backAreas(parent: Instance)
 	car(m, CFrame.new(70, F, -101) * FACE_SOUTH, Color3.fromRGB(120, 170, 220), "GARY 1")
 	-- the roof ladder, with its bottom section taken away
 	local ladderX = 40
-	for _, x in { -0.9, 0.9 } do
-		box(
-			m,
-			"LadderRail",
-			Vector3.new(0.25, 8, 0.25),
-			CFrame.new(ladderX + x, F + 11, -83.1),
-			C.Steel,
-			DECOR
-		)
-	end
-	for y = F + 7.6, F + 14.6, 1.2 do
-		box(m, "LadderRung", Vector3.new(1.8, 0.18, 0.18), CFrame.new(ladderX, y, -83.1), C.Steel, DECOR)
-	end
+	MeshKit.place(m, Meshes.RoofLadder, CFrame.new(ladderX, F + 7, -82.5), { shadows = false })
 	Props.wallSign(
 		m,
 		CFrame.new(ladderX, F + 6, -82.5),
@@ -946,19 +896,17 @@ local function backAreas(parent: Instance)
 		acUnit(m, CFrame.new(118 + i * 6, F, z) * FACE_SOUTH)
 	end
 	local gen = CFrame.new(136, F, -60) * FACE_WEST
-	box(m, "Generator", Vector3.new(6, 4, 3.4), gen * CFrame.new(0, 2, 0), C.Stripe)
-	local genLabel =
-		box(m, "GeneratorLabel", Vector3.new(3, 0.8, 0.05), gen * CFrame.new(0, 2.6, -1.73), C.Black, DECOR)
-	Build.text(
-		genLabel,
-		Enum.NormalId.Front,
+	box(m, "Generator", Vector3.new(6.3, 4.5, 3.5), gen * CFrame.new(0, 2.25, 0), C.Stripe, HIDDEN)
+	MeshKit.place(m, Meshes.Generator, gen)
+	Exhibits.writeOn(
+		m,
+		Meshes.Generator,
+		"Label",
+		gen,
 		"BACKUP POWER",
 		{ color = C.Stripe, font = Enum.Font.GothamBlack }
 	)
-	cyl(m, "Exhaust", 3, 0.5, gen * CFrame.new(2.2, 5, 0.6) * Build.UPRIGHT, C.Charcoal, DECOR)
-	for i = 0, 2 do
-		box(m, "GasMeter", Vector3.new(1, 1.4, 0.6), CFrame.new(114 + i * 1.4, F + 3, -46.9), C.Steel, DECOR)
-	end
+	MeshKit.place(m, Meshes.GasMeters, CFrame.new(115.4, F, -46.5), { shadows = false })
 
 	-- fences around the grounds
 	local fences = Build.model(m, "Fences")
