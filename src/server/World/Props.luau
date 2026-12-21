@@ -740,4 +740,190 @@ function Props.window(parent: Instance, base: CFrame, width: number, height: num
 	return m
 end
 
+-- Striped shop awning. `base` sits on the wall at the awning's top edge, facing out (-Z).
+function Props.awning(parent: Instance, base: CFrame, width: number, colorA: Color3?, colorB: Color3?): Model
+	local m = Build.model(parent, "Awning")
+	local stripes = math.max(1, math.floor(width / 2))
+	local stripe = width / stripes
+	local depth, drop = 4.2, 1.8
+	for i = 0, stripes - 1 do
+		local x = -width / 2 + stripe / 2 + i * stripe
+		local colour = if i % 2 == 0 then (colorA or C.Red) else (colorB or C.White)
+		wedge(
+			m,
+			"Stripe",
+			Vector3.new(stripe, drop, depth),
+			base * CFrame.new(x, -drop / 2, -depth / 2),
+			colour
+		)
+		box(
+			m,
+			"Valance",
+			Vector3.new(stripe, 0.9, 0.12),
+			base * CFrame.new(x, -drop - 0.4, -depth),
+			colour,
+			DECOR
+		)
+	end
+	box(m, "Rail", Vector3.new(width, 0.25, 0.25), base * CFrame.new(0, 0.1, -0.15), C.Charcoal, DECOR)
+	return m
+end
+
+-- Rolled-up fire shutter above a doorway (it slams shut during the Escape, later).
+-- `base` sits on the wall surface at the top centre of the doorway, facing out (-Z).
+function Props.fireShutter(parent: Instance, base: CFrame, width: number): Model
+	local m = Build.model(parent, "FireShutter")
+	box(m, "Housing", Vector3.new(width + 1.2, 1.6, 1.2), base * CFrame.new(0, 1.3, -0.6), C.RedDark)
+	box(m, "Lip", Vector3.new(width + 1.4, 0.25, 1.4), base * CFrame.new(0, 0.45, -0.7), C.Charcoal, DECOR)
+	for i = 0, math.floor(width / 1.4) do
+		box(
+			m,
+			"Hazard",
+			Vector3.new(0.6, 1.4, 0.06),
+			base * CFrame.new(-width / 2 + 0.2 + i * 1.4, 1.3, -1.22) * CFrame.Angles(0, 0, math.rad(35)),
+			C.Stripe,
+			DECOR
+		)
+	end
+	for _, side in { -1, 1 } do
+		box(
+			m,
+			"Guide",
+			Vector3.new(0.4, 0.4, 0.5),
+			base * CFrame.new(side * (width / 2 + 0.3), 0.3, -0.25),
+			C.Charcoal,
+			DECOR
+		)
+	end
+	return m
+end
+
+-- Green running-man EXIT sign. `base` on the wall surface, facing out (-Z).
+function Props.exitSign(parent: Instance, base: CFrame): Model
+	local m = Build.model(parent, "ExitSign")
+	box(m, "Case", Vector3.new(3.2, 1.2, 0.4), base * CFrame.new(0, 0, -0.2), C.White, DECOR)
+	local face = box(
+		m,
+		"Face",
+		Vector3.new(2.9, 0.95, 0.06),
+		base * CFrame.new(0, 0, -0.42),
+		Color3.fromRGB(40, 200, 90),
+		{
+			decor = true,
+			Material = Enum.Material.Neon,
+		}
+	)
+	Build.text(face, Enum.NormalId.Front, "EXIT", { color = C.White, font = Enum.Font.GothamBlack })
+	Build.pointLight(face, Color3.fromRGB(60, 255, 120), 8, 0.6)
+	return m
+end
+
+-- Simple wall sign with text. `base` on the wall surface, facing out (-Z).
+function Props.wallSign(
+	parent: Instance,
+	base: CFrame,
+	size: Vector2,
+	text: string,
+	background: Color3,
+	ink: Color3,
+	font: Enum.Font?
+): Model
+	local m = Build.model(parent, "Sign")
+	local board =
+		box(m, "Board", Vector3.new(size.X, size.Y, 0.15), base * CFrame.new(0, 0, -0.08), background, DECOR)
+	Build.text(board, Enum.NormalId.Front, text, { color = ink, font = font, padding = 0.06 })
+	return m
+end
+
+local RACK_WHEELS = {
+	Color3.fromRGB(245, 236, 210), -- brie white
+	Color3.fromRGB(236, 200, 120), -- aged gold
+	Color3.fromRGB(220, 160, 70), -- washed orange rind
+	Color3.fromRGB(200, 196, 160), -- grey bloom
+	Color3.fromRGB(214, 222, 196), -- pale green
+}
+local RACK_MOULD =
+	{ Color3.fromRGB(110, 150, 90), Color3.fromRGB(70, 110, 140), Color3.fromRGB(240, 240, 230) }
+local RACK_TAGS = {
+	"BATCH #13\n(stinky)",
+	"AGING:\nDO NOT TOUCH",
+	"NOT FOR\nEATING",
+	"SMELLS FINE\nTO ME - Gary",
+	"BAD BATCH\n(good smell)",
+	"YEAR 4 OF 40",
+}
+local RACK_WOOD = Color3.fromRGB(120, 86, 56)
+
+---------------------------------------------------------------------------
+-- Aging rack: four shelves of cheese wheels in various states of mould. 10 tall, 2.6 deep;
+-- the back board is on the +Z side (put that against a wall).
+---------------------------------------------------------------------------
+function Props.agingRack(parent: Instance, base: CFrame, length: number, seed: number): Model
+	local m = Build.model(parent, "AgingRack")
+	local rng = Random.new(seed)
+	local depth, height = 2.6, 10
+	for _, x in { -length / 2 + 0.25, 0, length / 2 - 0.25 } do
+		for _, z in { -depth / 2 + 0.2, depth / 2 - 0.2 } do
+			box(m, "Upright", Vector3.new(0.4, height, 0.4), base * CFrame.new(x, height / 2, z), RACK_WOOD)
+		end
+	end
+	for _, y in { 0.6, 3.1, 5.6, 8.1 } do
+		box(
+			m,
+			"Shelf",
+			Vector3.new(length, 0.25, depth),
+			base * CFrame.new(0, y, 0),
+			Color3.fromRGB(150, 110, 70),
+			{ Material = Enum.Material.WoodPlanks }
+		)
+		local x = -length / 2 + 1.3
+		while x < length / 2 - 1 do
+			if rng:NextNumber() < 0.85 then
+				local d = rng:NextNumber(1.5, 2.1)
+				local h = rng:NextNumber(0.6, 1.0)
+				local cf = base * CFrame.new(x, y + 0.125, rng:NextNumber(-0.3, 0.3))
+				post(m, "Wheel", h, d, cf, RACK_WHEELS[rng:NextInteger(1, #RACK_WHEELS)], DECOR)
+				for _ = 1, rng:NextInteger(0, 2) do
+					local a = rng:NextNumber(0, math.pi * 2)
+					ball(
+						m,
+						"Mould",
+						rng:NextNumber(0.25, 0.5),
+						cf * CFrame.new(math.cos(a) * d * 0.3, h, math.sin(a) * d * 0.3),
+						RACK_MOULD[rng:NextInteger(1, #RACK_MOULD)],
+						DECOR
+					)
+				end
+			end
+			x += rng:NextNumber(2.0, 2.5)
+		end
+	end
+	box(m, "Top", Vector3.new(length, 0.25, depth), base * CFrame.new(0, height - 0.1, 0), RACK_WOOD, DECOR)
+	box(
+		m,
+		"Back",
+		Vector3.new(length, height - 0.6, 0.12),
+		base * CFrame.new(0, height / 2, depth / 2 - 0.05),
+		Color3.fromRGB(100, 72, 48),
+		{ Material = Enum.Material.WoodPlanks }
+	)
+	local tag = box(
+		m,
+		"Tag",
+		Vector3.new(2.2, 0.9, 0.05),
+		base
+			* CFrame.new(rng:NextNumber(-2, 2), 9.1, -depth / 2 - 0.05)
+			* CFrame.Angles(0, 0, rng:NextNumber(-0.1, 0.1)),
+		C.Cream,
+		DECOR
+	)
+	Build.text(
+		tag,
+		Enum.NormalId.Front,
+		RACK_TAGS[rng:NextInteger(1, #RACK_TAGS)],
+		{ color = C.Black, font = Enum.Font.PermanentMarker }
+	)
+	return m
+end
+
 return Props

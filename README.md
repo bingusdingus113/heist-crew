@@ -43,12 +43,35 @@ When new code is pulled, Rojo updates Studio by itself while it is connected. Pr
 | `src/client` | `StarterPlayer.StarterPlayerScripts.Client` | Code each player's device runs (controls, HUD, effects) |
 | `src/shared` | `ReplicatedStorage.Shared` | Code both use, including `Config` with every tuning number |
 
-Rojo only manages these three folders. Anything you build in Workspace in Studio stays yours and is saved in the place file, not in Git.
+Rojo only manages these three folders, plus one setting: it switches `Lighting.Technology` to **Future** so lamps cast real shadows. Anything you build in Workspace in Studio stays yours and is saved in the place file, not in Git.
 
-## Current build: sneak toggle
+## Current build: the whole Big Cheese Museum (not interactive yet)
+
+Press Play and the full first heist map is built around you at night. Nothing can be picked up or broken yet; this build is about how the map looks and how the routes fit together.
+
+- **Gift Shop** (west, front): where the dock door leads in. Shelves, counter, claw machine, fuse box.
+- **Hall of Cheeses** (the big middle room): colonnade, glass lantern skylight, six exhibits on pedestals, paintings, info desk, chandeliers, the hatch down to the cellar, and the red fire-exit door to the dock.
+- **Stinky Room** (behind the gift shop): aging racks, the Ancient Brie under a glass dome, gas masks, and a climbing wall up to its skylight and the roof.
+- **Staff wing** (behind the hall): break room, locker room, curator's office, storage, and the **back entrance**: a staff door to the back alley, propped open with a cheese wedge.
+- **Laser corridor and Vault** (east): four laser gates, the round vault door (open), the **Grand Gouda** on its plinth under a skylight, deposit boxes and gold cheese.
+- **Cellar and Security Room** (under the hall, down the hatch ladder): barrels, old exhibits, the boiler, and the guard's camera monitors with the CAMERAS ON/OFF lever.
+- **Outside**: loading dock with the van (you start here), the front plaza with the columned entrance and cheese fountain, the side path, the back alley, the service yard, the street with nine shops, and a rooftop catwalk from the Stinky Room roof to the vault skylight.
+
+How it is built (all of it runs when you press Play; it does not appear in Edit mode):
+
+| File | What it builds |
+| --- | --- |
+| `World/Museum.luau` | Puts the map together and sets the night lighting |
+| `World/Layout.luau` | Every room's size and position, doors and windows. Change the map's shape here |
+| `World/Shell.luau` | Walls, floors, ceilings and roofs, with the materials per room |
+| `World/Rooms/*.luau` | One file per room with everything inside it |
+| `World/Exterior.luau` | Everything outside, including the street, the alley and the roof catwalk |
+| `World/Props.luau`, `World/ExhibitProps.luau` | Reusable models: van, shelves, crates, pedestals, cheeses, paintings, cameras |
+| `World/Build.luau`, `World/Arch.luau` | Helpers for parts and for walls with door and window holes |
+
+## Controls so far
 
 - Press **C** or **Left Ctrl** (gamepad **B**, touch: the round **Sneak** button) to toggle sneaking.
 - Sneaking is half speed, leans the character forward, quiets footsteps, darkens the screen edges and narrows the camera a little.
-- The test level (museum gift shop, loading dock, van, street) is built by `src/server/World/TestLevel.luau` from the props in `World/Props.luau` when you press Play. It does not appear in Edit mode.
 - In Studio only, a green readout in the top-left shows your speed, for tuning.
 - Tuning numbers are in `src/shared/Config.luau`.
