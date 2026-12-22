@@ -29,6 +29,8 @@ local Meshes = {
 	RoadBarrier = require(script.Parent.Meshes.RoadBarrier) :: MeshKit.ModelData,
 	RoadCracks = require(script.Parent.Meshes.RoadCracks) :: MeshKit.ModelData,
 	WorkLight = require(script.Parent.Meshes.WorkLight) :: MeshKit.ModelData,
+	-- the steelwork round a 26 x 10 rooftop billboard (tools/sculpt/props_street2.py)
+	BillboardRig = require(script.Parent.Meshes.BillboardRig) :: MeshKit.ModelData,
 }
 
 local C = Build.Palette
@@ -541,17 +543,7 @@ local function billboard(
 	ink: Color3
 )
 	local m = Build.model(parent, "Billboard")
-	for _, x in { -width / 3, width / 3 } do
-		box(
-			m,
-			"Post",
-			Vector3.new(0.6, 5 + height, 0.6),
-			base * CFrame.new(x, (5 + height) / 2, 0.8),
-			C.Charcoal,
-			TRIM
-		)
-	end
-	box(m, "Walkway", Vector3.new(width, 0.25, 1.8), base * CFrame.new(0, 4.8, -0.7), C.Charcoal, TRIM)
+	assert(width == 26 and height == 10, "the sculpted billboard rig is 26 x 10")
 	local board = box(
 		m,
 		"Board",
@@ -562,25 +554,8 @@ local function billboard(
 	)
 	local gui = lettering(board, text, ink, false, Enum.Font.GothamBlack, 24)
 	gui.LightInfluence = 0.25
-	for i = -1, 1 do
-		local x = i * width / 3
-		box(
-			m,
-			"LampArm",
-			Vector3.new(0.2, 0.2, 1.6),
-			base * CFrame.new(x, 5.8 + height, -0.8),
-			C.Charcoal,
-			TRIM
-		)
-		box(
-			m,
-			"Lamp",
-			Vector3.new(1.4, 0.4, 0.8),
-			base * CFrame.new(x, 5.5 + height, -1.7),
-			C.WarmLight,
-			GLOW
-		)
-	end
+	-- a lipped frame, posts and kickers, a grated catwalk with a railing, gooseneck lamps
+	MeshKit.place(m, Meshes.BillboardRig, base)
 end
 
 -- A lit clock face. `frame` is at the face's centre on the wall, facing out (-Z). The hands show

@@ -16,6 +16,11 @@ local Meshes = {
 	Hatchback = require(script.Parent.Meshes.Hatchback) :: MeshKit.ModelData,
 	CatwalkStair = require(script.Parent.Meshes.CatwalkStair) :: MeshKit.ModelData,
 	PorticoTop = require(script.Parent.Meshes.PorticoTop) :: MeshKit.ModelData,
+	-- the locked plank gates across the alleys between the shops (tools/sculpt/props_street2.py)
+	AlleyGate3 = require(script.Parent.Meshes.AlleyGate3) :: MeshKit.ModelData,
+	AlleyGate4 = require(script.Parent.Meshes.AlleyGate4) :: MeshKit.ModelData,
+	AlleyGate5 = require(script.Parent.Meshes.AlleyGate5) :: MeshKit.ModelData,
+	AlleyGate6 = require(script.Parent.Meshes.AlleyGate6) :: MeshKit.ModelData,
 	Uplight = require(script.Parent.Meshes.Uplight) :: MeshKit.ModelData,
 	FenceBoards = require(script.Parent.Meshes.FenceBoards) :: MeshKit.ModelData,
 	FencePost = require(script.Parent.Meshes.FencePost) :: MeshKit.ModelData,
@@ -1149,28 +1154,42 @@ local function street(parent: Instance)
 	for _, spec in shops do
 		shopFront(m, spec, Layout.Street.frontSouth)
 	end
-	-- locked gates across the narrow alleys between the shops
+	-- locked gates across the narrow alleys between the shops, each with a notice
+	local gates: { [number]: MeshKit.ModelData } = {
+		[3] = Meshes.AlleyGate3,
+		[4] = Meshes.AlleyGate4,
+		[5] = Meshes.AlleyGate5,
+		[6] = Meshes.AlleyGate6,
+	}
+	local notices = {
+		"BEWARE OF\nTHE CAT",
+		"PRIVATE\nNO ENTRY",
+		"NO BALL\nGAMES",
+		"KEEP OUT\n(yes, you)",
+		"DELIVERIES\nAT FRONT",
+		"NO\nLOITERING",
+		"BEWARE OF\nTHE OTHER CAT",
+	}
 	for i = 1, #shops - 1 do
 		local x0 = shops[i].x + shops[i].width / 2
 		local x1 = shops[i + 1].x - shops[i + 1].width / 2
 		if x1 - x0 > 0.5 then
-			local z = Layout.Street.frontSouth + 0.6
+			local gate = gates[x1 - x0]
+			assert(gate, `no sculpted alley gate {x1 - x0} wide`)
+			local base = CFrame.new((x0 + x1) / 2, F, Layout.Street.frontSouth + 0.6)
 			box(
 				m,
 				"AlleyGate",
 				Vector3.new(x1 - x0, 6.6, 0.3),
-				CFrame.new((x0 + x1) / 2, F + 3.3, z),
+				base * CFrame.new(0, 3.3, 0),
 				C.WoodDark,
-				{ Material = Enum.Material.WoodPlanks }
+				HIDDEN
 			)
-			box(
-				m,
-				"GateTop",
-				Vector3.new(x1 - x0, 0.4, 0.5),
-				CFrame.new((x0 + x1) / 2, F + 6.8, z),
-				C.Charcoal,
-				DECOR
-			)
+			MeshKit.place(m, gate, base)
+			Exhibits.writeOn(m, gate, "Sign", base, notices[(i - 1) % #notices + 1], {
+				color = C.RedDark,
+				font = Enum.Font.GothamBlack,
+			})
 		end
 	end
 	return m
