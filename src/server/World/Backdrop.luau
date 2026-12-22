@@ -44,7 +44,11 @@ local Meshes = {
 	ChimneyTop = require(script.Parent.Meshes.ChimneyTop) :: MeshKit.ModelData,
 	WaterTank = require(script.Parent.Meshes.WaterTank) :: MeshKit.ModelData,
 	AirConRoof = require(script.Parent.Meshes.AirConRoof) :: MeshKit.ModelData,
-	-- the shop row's kit (tools/sculpt/props_facade.py), for the town's own shops
+	-- the locksmith's key sign, the mini mart's ice freezer, flat roofs' stair huts
+	-- (tools/sculpt/props_extras.py)
+	KeySign = require(script.Parent.Meshes.KeySign) :: MeshKit.ModelData,
+	IceFreezer = require(script.Parent.Meshes.IceFreezer) :: MeshKit.ModelData,
+	StairHut = require(script.Parent.Meshes.StairHut) :: MeshKit.ModelData,
 	-- the Roquefort cinema at the west end (tools/sculpt/props_cinema.py)
 	CinemaTower = require(script.Parent.Meshes.CinemaTower) :: MeshKit.ModelData,
 	CinemaMarquee = require(script.Parent.Meshes.CinemaMarquee) :: MeshKit.ModelData,
@@ -58,6 +62,7 @@ local Meshes = {
 	ColumnPortico = require(script.Parent.Meshes.ColumnPortico) :: MeshKit.ModelData,
 	RoofUrn = require(script.Parent.Meshes.RoofUrn) :: MeshKit.ModelData,
 	GrandDoorLeaf = require(script.Parent.Meshes.GrandDoorLeaf) :: MeshKit.ModelData,
+	-- the shop row's kit (tools/sculpt/props_facade.py), for the town's own shops
 	ShopDoor = require(script.Parent.Meshes.ShopDoor) :: MeshKit.ModelData,
 	WallSconce = require(script.Parent.Meshes.WallSconce) :: MeshKit.ModelData,
 }
@@ -411,14 +416,9 @@ local function building(parent: Instance, origin: CFrame, spec: Spec): Model
 			MeshKit.place(m, Meshes.AirConRoof, spot * yaw(90 * rng:NextInteger(0, 3)), { scale = 0.65 })
 		end
 		if rng:NextNumber() < 0.5 then
-			box(
-				m,
-				"StairHut",
-				Vector3.new(5, 4, 5),
-				at(rng:NextNumber(-w / 2 + 4, w / 2 - 4), top + 2, d - 4),
-				shade(wall, 0.85),
-				TRIM
-			)
+			-- the housing over the stair, its door facing the front
+			local spot = at(rng:NextNumber(-w / 2 + 4, w / 2 - 4), top, d - 4)
+			MeshKit.place(m, Meshes.StairHut, spot, { colors = { Wall = shade(wall, 0.85) } })
 		end
 	elseif roof == "gable" then
 		local pitch = math.rad(spec.pitch or 33)
@@ -820,18 +820,18 @@ end
 
 local function miniMartExtras(parent: Instance, origin: CFrame, width: number)
 	local m = Build.model(parent, "MiniMartExtras")
-	-- an ice freezer on the pavement
-	local freezer =
-		box(m, "IceFreezer", Vector3.new(4.4, 3.4, 2.2), origin * CFrame.new(-6, 1.7, -1.5), C.White, SOLID)
-	local plate = box(
+	-- an ice freezer on the pavement, padlocked for the night
+	local spot = origin * CFrame.new(-6, 0, -1.5)
+	box(m, "IceFreezer", Vector3.new(4.4, 3.4, 2.2), spot * CFrame.new(0, 1.7, 0), C.White, INVISIBLE)
+	MeshKit.place(m, Meshes.IceFreezer, spot)
+	Exhibits.writeOn(
 		m,
-		"IcePlate",
-		Vector3.new(3.4, 1.4, 0.05),
-		freezer.CFrame * CFrame.new(0, 0.6, -1.13),
-		Color3.fromRGB(60, 140, 220),
-		TRIM
+		Meshes.IceFreezer,
+		"Plate",
+		spot,
+		"ICE ❄",
+		{ color = C.White, font = Enum.Font.GothamBlack, padding = 0.08 }
 	)
-	lettering(plate, "ICE ❄", C.White, false, Enum.Font.GothamBlack)
 	-- an old painted advert on the side wall, above the dock fence (local -X is the east side)
 	local mural = box(
 		m,
@@ -853,21 +853,11 @@ local function miniMartExtras(parent: Instance, origin: CFrame, width: number)
 end
 
 local function locksmithExtras(parent: Instance, origin: CFrame, width: number)
-	-- a giant golden key hanging over the pavement
+	-- a giant brass key hung on chains from a scrolled iron bracket over the pavement, fixed above
+	-- the shop's cornice between the first two columns of upstairs windows
 	local m = Build.model(parent, "KeySign")
-	local x = -width / 2 + 2.2
-	local gold = { decor = true, CastShadow = false, Material = Enum.Material.Metal }
-	box(m, "Bracket", Vector3.new(0.3, 0.3, 4), origin * CFrame.new(x, 10.6, -2), C.Charcoal, TRIM)
-	for _, z in { -1.4, -3.4 } do
-		box(m, "Chain", Vector3.new(0.12, 1, 0.12), origin * CFrame.new(x, 10, z), C.Charcoal, TRIM)
-	end
-	local key = origin * CFrame.new(x, 8.6, -2.4)
-	cyl(m, "KeyBow", 0.35, 2.4, key * CFrame.new(0, 0, 1.4), C.Brass, gold)
-	cyl(m, "KeyHole", 0.45, 1, key * CFrame.new(0, 0, 1.4), C.Charcoal, TRIM)
-	box(m, "KeyShaft", Vector3.new(0.3, 0.6, 3.4), key * CFrame.new(0, 0, -1.3), C.Brass, gold)
-	for _, z in { -2.2, -2.9 } do
-		box(m, "KeyTooth", Vector3.new(0.3, 0.8, 0.4), key * CFrame.new(0, -0.6, z), C.Brass, gold)
-	end
+	local x = -width / 2 + width / math.max(1, math.floor((width - 1.5) / 5))
+	MeshKit.place(m, Meshes.KeySign, origin * CFrame.new(x, 0, 0))
 end
 
 ---------------------------------------------------------------------------
