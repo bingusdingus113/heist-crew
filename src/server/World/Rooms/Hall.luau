@@ -31,6 +31,17 @@ local Meshes = {
 	HatchRim = require(World.Meshes.HatchRim) :: MeshKit.ModelData,
 	-- the wall pilasters opposite the columns (tools/sculpt/props_hall.py)
 	HallPilaster = require(World.Meshes.HallPilaster) :: MeshKit.ModelData,
+	-- the ceiling: entablatures, beams and coffered bays (tools/sculpt/props_ceiling.py)
+	HallEntablature = require(World.Meshes.HallEntablature) :: MeshKit.ModelData,
+	HallCrossBeamRun = require(World.Meshes.HallCrossBeamRun) :: MeshKit.ModelData,
+	HallCofferBeamRun = require(World.Meshes.HallCofferBeamRun) :: MeshKit.ModelData,
+	CofferBayA = require(World.Meshes.CofferBayA) :: MeshKit.ModelData,
+	CofferBayB = require(World.Meshes.CofferBayB) :: MeshKit.ModelData,
+	CofferBayC = require(World.Meshes.CofferBayC) :: MeshKit.ModelData,
+	CofferBayD = require(World.Meshes.CofferBayD) :: MeshKit.ModelData,
+	CofferBayE = require(World.Meshes.CofferBayE) :: MeshKit.ModelData,
+	CofferBayF = require(World.Meshes.CofferBayF) :: MeshKit.ModelData,
+	CofferBayG = require(World.Meshes.CofferBayG) :: MeshKit.ModelData,
 }
 -- an invisible stand-in that players bump into, under a sculpted model
 local HIDDEN = { Transparency = 1, CastShadow = false, CanQuery = false, CanTouch = false }
@@ -74,64 +85,60 @@ local function structure(parent: Instance)
 		for _, x in COLUMN_XS do
 			Exhibits.column(m, CFrame.new(x, F, z), BEAM_BOTTOM - F)
 		end
-		box(
-			m,
-			"Architrave",
-			Vector3.new(EAST - WEST, TOP - BEAM_BOTTOM, 3.4),
-			CFrame.new(MID_X, (BEAM_BOTTOM + TOP) / 2, z),
-			MARBLE_DARK
-		)
-		box(
-			m,
-			"Fascia",
-			Vector3.new(EAST - WEST, 0.5, 3.7),
-			CFrame.new(MID_X, BEAM_BOTTOM + 0.35, z),
-			MARBLE,
-			DECOR
-		)
-		box(
-			m,
-			"Moulding",
-			Vector3.new(EAST - WEST, 0.3, 3.9),
-			CFrame.new(MID_X, TOP - 0.45, z),
-			MARBLE,
-			DECOR
-		)
+		-- the entablature over the row (sculpted, wall to wall)
+		MeshKit.place(m, Meshes.HallEntablature, CFrame.new(MID_X, BEAM_BOTTOM, z))
 	end
+	assert(
+		math.abs(EAST - WEST - 109) < 0.01 and math.abs(TOP - BEAM_BOTTOM - 2.2) < 0.01,
+		"the sculpted ceiling is made for a hall 109 long with beams 2.2 deep"
+	)
 
-	-- beams across the ends of the skylight and across the two ends of the hall
+	-- beams across the ends of the skylight and across the two ends of the hall (each end buried
+	-- in an entablature's face)
 	local sky = Layout.HallSkylight
-	local between = (ROW_ZS[2] - ROW_ZS[1]) - 3.4
+	local span = (ROW_ZS[2] - ROW_ZS[1]) - 2.6
 	for _, x in { sky.x0, sky.x1, 44, 128 } do
-		box(
+		MeshKit.place(
 			m,
-			"CrossBeam",
-			Vector3.new(2, TOP - BEAM_BOTTOM, between),
-			CFrame.new(x, (BEAM_BOTTOM + TOP) / 2, (ROW_ZS[1] + ROW_ZS[2]) / 2),
-			MARBLE_DARK
+			Meshes.HallCrossBeamRun,
+			CFrame.new(x, BEAM_BOTTOM, (ROW_ZS[1] + ROW_ZS[2]) / 2),
+			{ stretch = Vector3.new(1, 1, span) }
 		)
 	end
 
 	-- coffer beams from each column row out to the walls
-	local northEnd, southEnd = ROW_ZS[1] - 1.7, ROW_ZS[2] + 1.7
 	for _, x in COLUMN_XS do
-		box(
-			m,
-			"Coffer",
-			Vector3.new(1.6, 1.2, northEnd - NORTH),
-			CFrame.new(x, TOP - 0.6, (NORTH + northEnd) / 2),
-			MARBLE_DARK,
-			DECOR
-		)
-		box(
-			m,
-			"Coffer",
-			Vector3.new(1.6, 1.2, SOUTH - southEnd),
-			CFrame.new(x, TOP - 0.6, (SOUTH + southEnd) / 2),
-			MARBLE_DARK,
-			DECOR
-		)
+		for _, run in { { NORTH, ROW_ZS[1] - 1.6 }, { ROW_ZS[2] + 1.6, SOUTH } } do
+			MeshKit.place(
+				m,
+				Meshes.HallCofferBeamRun,
+				CFrame.new(x, TOP - 1.2, (run[1] + run[2]) / 2),
+				{ stretch = Vector3.new(1, 1, run[2] - run[1]) }
+			)
+		end
 	end
+
+	-- coffered bays between the beams: along the two strips between the column rows and the
+	-- walls, and at the ends of the hall between the rows (each model is made to its bay's size)
+	local function bay(model: MeshKit.ModelData, x0: number, x1: number, z0: number, z1: number)
+		MeshKit.place(m, model, CFrame.new((x0 + x1) / 2, TOP, (z0 + z1) / 2), { shadows = false })
+	end
+	local wallX0, wallX1 = WEST + 0.3, EAST - 0.3 -- inside the walls' crown moulding
+	for _, strip in { { NORTH + 0.3, ROW_ZS[1] - 2.3 }, { ROW_ZS[2] + 2.3, SOUTH - 0.3 } } do
+		local z0, z1 = strip[1], strip[2]
+		bay(Meshes.CofferBayA, wallX0, 43.04, z0, z1)
+		bay(Meshes.CofferBayB, 44.96, 59.04, z0, z1)
+		bay(Meshes.CofferBayB, 60.96, 75.04, z0, z1)
+		bay(Meshes.CofferBayB, 76.96, 91.04, z0, z1)
+		bay(Meshes.CofferBayC, 92.96, 111.04, z0, z1)
+		bay(Meshes.CofferBayB, 112.96, 127.04, z0, z1)
+		bay(Meshes.CofferBayD, 128.96, wallX1, z0, z1)
+	end
+	local rowZ0, rowZ1 = ROW_ZS[1] + 2.3, ROW_ZS[2] - 2.3
+	bay(Meshes.CofferBayE, wallX0, 42.75, rowZ0, rowZ1)
+	bay(Meshes.CofferBayF, 45.25, sky.x0 - 1.25, rowZ0, rowZ1)
+	bay(Meshes.CofferBayF, sky.x1 + 1.25, 126.75, rowZ0, rowZ1)
+	bay(Meshes.CofferBayG, 129.25, wallX1, rowZ0, rowZ1)
 
 	-- flat pilasters on the long walls, opposite the columns (skipping doors and windows)
 	-- (sculpted: a plinth, base mouldings, a fluted shaft and a capital like the columns')
@@ -667,12 +674,13 @@ local function furniture(parent: Instance)
 	local ceiling = TOP - 0.05
 	for _, spot in
 		{
-			Vector2.new(37, -18),
-			Vector2.new(134, -18),
-			Vector2.new(AXIS_X, 4),
-			Vector2.new(AXIS_X, -40),
-			Vector2.new(68, -40),
-			Vector2.new(68, 4),
+			-- (each from the middle of a coffer)
+			Vector2.new(36.8, -18),
+			Vector2.new(134.2, -18),
+			Vector2.new(AXIS_X, 2.5),
+			Vector2.new(AXIS_X, -38.5),
+			Vector2.new(68, -38.5),
+			Vector2.new(68, 2.5),
 		}
 	do
 		Exhibits.chandelier(m, Vector3.new(spot.X, ceiling, spot.Y), 7, 0.9)
