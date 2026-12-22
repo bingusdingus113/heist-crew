@@ -221,6 +221,7 @@ def _split_creases(verts: np.ndarray, faces: np.ndarray, cn: np.ndarray, crease:
             while left.any():
                 seed = np.flatnonzero(left)[0]
                 close = left & (ns @ ns[seed] > GROUP_COS)
+                close[seed] = True  # a zero normal matches nothing, not even itself
                 avg = ns[close].sum(axis=0)
                 avg /= max(float(np.linalg.norm(avg)), 1e-9)
                 corner_normal[members[close]] = avg
@@ -347,6 +348,129 @@ def mesh_piece(piece: Piece) -> Mesh:
     cn, crease = _corner_normals(shape, verts, faces, h)
     verts, faces, normals = _split_creases(verts, faces, cn, crease)
     return Mesh(verts.astype(F), faces, normals.astype(F))
+
+
+def _refine(V: np.ndarray, N: np.ndarray, faces: np.ndarray, too_long):
+    """Halves every edge that too_long(V, a, b) picks out (and again, until it picks none),
+    splitting the triangles round it so the mesh stays watertight. The surface keeps its shape:
+    only the faces get smaller."""
+    for _ in range(8):
+        e = np.stack([faces[:, [0, 1]], faces[:, [1, 2]], faces[:, [2, 0]]], axis=1)  # T x 3 x 2
+        long = too_long(V, e[:, :, 0], e[:, :, 1])
+        if not long.any():
+            break
+        mids: dict = {}
+        newV, newN = [V], [N]
+        count = len(V)
+
+        def mid(a: int, b: int) -> int:
+            nonlocal count
+            key = (a, b) if a < b else (b, a)
+            k = mids.get(key)
+            if k is None:
+                nn = N[a] + N[b]
+                newV.append(((V[a] + V[b]) / 2)[None])
+                newN.append((nn / max(float(np.linalg.norm(nn)), 1e-12))[None])
+                k = count
+                count += 1
+                mids[key] = k
+            return k
+
+        # an edge is split for every triangle on it, whichever of them found it long
+        for t, k in zip(*np.nonzero(long)):
+            mid(int(e[t, k, 0]), int(e[t, k, 1]))
+        out = []
+        for a, b, c in faces.tolist():
+            tri = [a, b, c]
+            marks = [((x, y) if x < y else (y, x)) in mids for x, y in ((a, b), (b, c), (c, a))]
+            n = sum(marks)
+            if n == 0:
+                out.append((a, b, c))
+                continue
+            # turn the triangle so the edges to split come first (a-b, then b-c)
+            for _turn in range(3):
+                if (n == 1 and marks[0]) or (n == 2 and not marks[2]) or n == 3:
+                    break
+                tri = tri[1:] + tri[:1]
+                marks = marks[1:] + marks[:1]
+            a, b, c = tri
+            m0 = mid(a, b)
+            if n == 1:
+                out += [(a, m0, c), (m0, b, c)]
+            elif n == 2:
+                m1 = mid(b, c)
+                out += [(m0, b, m1), (a, m0, m1), (a, m1, c)]
+            else:
+                m1, m2 = mid(b, c), mid(c, a)
+                out += [(a, m0, m2), (m0, b, m1), (m2, m1, c), (m0, m1, m2)]
+        V, N = np.concatenate(newV), np.concatenate(newN)
+        faces = np.asarray(out, dtype=np.int64)
+    return V, N, faces
+
+
+def split_mesh(m: Mesh, fn, along=None, step: float = 0.1) -> tuple[Mesh, Mesh]:
+    """Cuts a mesh along the zero level of fn (a function of points, like a Shape's f) and returns
+    the part where fn < 0 and the part where fn >= 0. Triangles that straddle the line are split
+    there, so the two parts meet exactly, with no hidden faces between them: bands or patches of
+    another colour painted on one smooth surface, such as a striped jumper.
+
+    fn is only looked at on the corners, so a band narrower than a triangle could slip through
+    one. For bands, pass along, the coordinate they are laid out on (height, say): triangles are
+    first cut down until no edge spans more than `step` of it (under half the narrowest band).
+    Edges running along a band are left long, and so are short ones where along jumps."""
+    V = m.verts.astype(np.float64)
+    N = m.normals.astype(np.float64)
+    faces = m.faces
+    if along is not None:
+
+        def too_long(V, a, b):
+            c = np.asarray(along(V.astype(F)), dtype=np.float64)
+            return (np.abs(c[a] - c[b]) > step) & (np.linalg.norm(V[a] - V[b], axis=-1) > step / 3)
+
+        V, N, faces = _refine(V, N, faces, too_long)
+        m = Mesh(V.astype(F), faces, N.astype(F))
+    d = np.asarray(fn(m.verts.astype(F)), dtype=np.float64)
+    d = np.where(np.abs(d) < 1e-9, 1e-9, d)  # nothing sits exactly on the line
+    neg = d < 0
+    extra_v, extra_n, cuts = [], [], {}
+
+    def cut(a: int, b: int) -> int:
+        key = (a, b) if a < b else (b, a)
+        k = cuts.get(key)
+        if k is None:
+            t = d[a] / (d[a] - d[b])
+            nn = N[a] + t * (N[b] - N[a])
+            extra_v.append(V[a] + t * (V[b] - V[a]))
+            extra_n.append(nn / max(float(np.linalg.norm(nn)), 1e-12))
+            k = len(V) + len(extra_v) - 1
+            cuts[key] = k
+        return k
+
+    out: tuple[list, list] = ([], [])
+    for a, b, c in m.faces.tolist():
+        sa, sb, sc = neg[a], neg[b], neg[c]
+        if sa == sb == sc:
+            out[0 if sa else 1].append((a, b, c))
+            continue
+        # turn the triangle (keeping its winding) so that a is the corner alone on its side
+        if sa == sb:
+            a, b, c = c, a, b
+        elif sa == sc:
+            a, b, c = b, c, a
+        ab, ac = cut(a, b), cut(a, c)
+        alone = 0 if neg[a] else 1
+        out[alone].append((a, ab, ac))
+        out[1 - alone].append((ab, b, c))
+        out[1 - alone].append((ab, c, ac))
+    allv = np.concatenate([V, np.asarray(extra_v).reshape(-1, 3)])
+    alln = np.concatenate([N, np.asarray(extra_n).reshape(-1, 3)])
+
+    def compact(faces) -> Mesh:
+        f = np.asarray(faces, dtype=np.int64).reshape(-1, 3)
+        used, inv = np.unique(f.ravel(), return_inverse=True)
+        return Mesh(allv[used].astype(F), inv.reshape(-1, 3).astype(np.int64), alln[used].astype(F))
+
+    return compact(out[0]), compact(out[1])
 
 
 def merge(meshes) -> Mesh:

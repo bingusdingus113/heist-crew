@@ -42,8 +42,7 @@ local model: MeshKit.ModelData = {
 			data = packed("Gold", 1),
 		},
 	},
-	anchors = {
-	},
+	anchors = {},
 }
 
 return model

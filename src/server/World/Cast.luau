@@ -1,6 +1,7 @@
 --!strict
 -- The heist's cast, standing where they are when the heist starts: Gary behind the gift shop
 -- counter with his sandwich, and his cousins Barry and Larry in the Hall (from the design doc).
+-- On the crew's side there is the getaway driver, whistling innocently by the van at the spawn.
 --
 -- The guards are sculpted meshes (tools/sculpt/guards.py), packed into the modules in Meshes/ and
 -- built by MeshKit when the server starts. They are still statues for now: the guard AI, built
@@ -75,6 +76,32 @@ function Cast.guard(parent: Instance, base: CFrame, data: MeshKit.ModelData): Mo
 	return m
 end
 
+-- Places one of the crew with their feet on `base`, facing the way base looks. The model carries
+-- a CrewRole attribute for the code that brings the crew to life later; invisible boxes stand in
+-- for the body and for whatever the model brought along (a loot sack), so players bump into them.
+function Cast.crew(parent: Instance, base: CFrame, data: MeshKit.ModelData, role: string): Model
+	local m = Build.model(parent, "Crew_" .. role)
+	m:SetAttribute("CrewRole", role)
+	for _, name in { "Body", "Sack" } do
+		if data.anchors[name] then
+			local size = MeshKit.anchorSize(data, name)
+			local stand = Build.box(
+				m,
+				name,
+				Vector3.new(size[1], size[2], size[3]),
+				base * CFrame.new(MeshKit.anchor(data, name).Position),
+				C.White,
+				{ Transparency = 1, CanTouch = false, CanQuery = false, CastShadow = false }
+			)
+			if name == "Body" then
+				m.PrimaryPart = stand
+			end
+		end
+	end
+	MeshKit.place(m, data, base)
+	return m
+end
+
 function Cast.build(parent: Instance)
 	local cast = Build.model(parent, "Cast")
 	-- Gary, behind the gift shop counter (his sandwich is ham and cheese; he feels guilty about it)
@@ -86,6 +113,13 @@ function Cast.build(parent: Instance)
 		cast,
 		CFrame.lookAt(Vector3.new(128.5, F, -25.5), Vector3.new(140, F, -30)),
 		require(Meshes.Larry) :: MeshKit.ModelData
+	)
+	-- the getaway driver, by the van, keeping an eye on the spawn and the museum front
+	Cast.crew(
+		cast,
+		CFrame.new(4.6, F, 27.5) * yaw(70),
+		require(Meshes.CrewDriver) :: MeshKit.ModelData,
+		"Driver"
 	)
 	return cast
 end

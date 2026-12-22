@@ -6,7 +6,8 @@
 --   Rooms/*.luau      what is inside each room
 --   Exterior.luau     dock, plaza, alley, street, rooftops
 --   Backdrop.luau     the town around it all, and the invisible walls at the edges of the map
---   Cast.luau         the three guards, posed at their posts until the guard AI replaces them
+--   Cast.luau         the three guards, posed at their posts until the guard AI replaces them,
+--                     and the crew's getaway driver by the van
 
 local Lighting = game:GetService("Lighting")
 local Workspace = game:GetService("Workspace")
