@@ -111,7 +111,19 @@ function Museum.build()
 	local root = Build.model(Workspace, MAP_NAME)
 	Shell.build(root)
 	for _, name in
-		{ "GiftShop", "Hall", "Stinky", "Staff", "Vault", "Cellar", "Rotunda", "Giants", "Tomb", "Armoury" }
+		{
+			"GiftShop",
+			"Hall",
+			"Stinky",
+			"Staff",
+			"Vault",
+			"Cellar",
+			"Rotunda",
+			"Giants",
+			"Tomb",
+			"Armoury",
+			"Moon",
+		}
 	do
 		local builder = require(Rooms:FindFirstChild(name) :: ModuleScript) :: any
 		builder.build(root)
