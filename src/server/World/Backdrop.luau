@@ -34,9 +34,31 @@ local Meshes = {
 	-- the Night Owl Diner's chrome front and its roof sign (tools/sculpt/props_diner.py)
 	DinerFront = require(script.Parent.Meshes.DinerFront) :: MeshKit.ModelData,
 	DinerSign = require(script.Parent.Meshes.DinerSign) :: MeshKit.ModelData,
-	-- rooftop kit (tools/sculpt/props_yard.py)
-	AirCon = require(script.Parent.Meshes.AirCon) :: MeshKit.ModelData,
 	TurbineVent = require(script.Parent.Meshes.TurbineVent) :: MeshKit.ModelData,
+	-- the town buildings' kit (tools/sculpt/props_buildings.py)
+	TownWindow = require(script.Parent.Meshes.TownWindow) :: MeshKit.ModelData,
+	TownWindowDrapes = require(script.Parent.Meshes.TownWindowDrapes) :: MeshKit.ModelData,
+	TownCornice = require(script.Parent.Meshes.TownCornice) :: MeshKit.ModelData,
+	DoorHood = require(script.Parent.Meshes.DoorHood) :: MeshKit.ModelData,
+	RollerDoor = require(script.Parent.Meshes.RollerDoor) :: MeshKit.ModelData,
+	ChimneyTop = require(script.Parent.Meshes.ChimneyTop) :: MeshKit.ModelData,
+	WaterTank = require(script.Parent.Meshes.WaterTank) :: MeshKit.ModelData,
+	AirConRoof = require(script.Parent.Meshes.AirConRoof) :: MeshKit.ModelData,
+	-- the shop row's kit (tools/sculpt/props_facade.py), for the town's own shops
+	ShopDoor = require(script.Parent.Meshes.ShopDoor) :: MeshKit.ModelData,
+	WallSconce = require(script.Parent.Meshes.WallSconce) :: MeshKit.ModelData,
+}
+local SHOP_SIGNS: { [number]: MeshKit.ModelData } = {
+	[18] = require(script.Parent.Meshes.ShopSign18) :: MeshKit.ModelData,
+	[20] = require(script.Parent.Meshes.ShopSign20) :: MeshKit.ModelData,
+	[22] = require(script.Parent.Meshes.ShopSign22) :: MeshKit.ModelData,
+	[24] = require(script.Parent.Meshes.ShopSign24) :: MeshKit.ModelData,
+}
+local SHOP_CORNICES: { [number]: MeshKit.ModelData } = {
+	[22] = require(script.Parent.Meshes.ShopCornice22) :: MeshKit.ModelData,
+	[24] = require(script.Parent.Meshes.ShopCornice24) :: MeshKit.ModelData,
+	[26] = require(script.Parent.Meshes.ShopCornice26) :: MeshKit.ModelData,
+	[28] = require(script.Parent.Meshes.ShopCornice28) :: MeshKit.ModelData,
 }
 
 local C = Build.Palette
@@ -81,6 +103,7 @@ local TRIM: Build.Props = { decor = true, CastShadow = false }
 local GLOW: Build.Props = { decor = true, CastShadow = false, Material = Enum.Material.Neon }
 local METAL: Build.Props = { decor = true, CastShadow = false, Material = Enum.Material.Metal }
 local INVISIBLE: Build.Props = { Transparency = 1, CanTouch = false, CanQuery = false, CastShadow = false }
+local LAMP: Build.Props = { decor = true, Transparency = 1, CastShadow = false } -- holds a light
 
 local WALLS = {
 	Color3.fromRGB(190, 104, 84), -- red brick
@@ -162,6 +185,7 @@ type Spec = {
 	ground: string?, -- ground floor: "house", "shop", "plain" (windows), "roller" (loading doors)
 	shop: string?, -- the shop's sign
 	shopColour: Color3?,
+	awning: boolean?, -- a striped awning over the shop window
 	open: boolean?, -- a shop with its lights on
 	lit: number?, -- chance that a window is lit
 	litColour: Color3?,
@@ -170,28 +194,82 @@ type Spec = {
 	seed: number,
 }
 
--- A wooden water tank on legs, the kind that sits on old city roofs. `base` is on the roof.
+-- A wooden water tank on a steel stand, the kind that sits on old city roofs. `base` is on the
+-- roof.
 local function waterTank(parent: Instance, base: CFrame)
 	local m = Build.model(parent, "WaterTank")
-	for _, c in { { -2.2, -2.2 }, { 2.2, -2.2 }, { -2.2, 2.2 }, { 2.2, 2.2 } } do
-		box(m, "Leg", Vector3.new(0.5, 5, 0.5), base * CFrame.new(c[1], 2.5, c[2]), C.WoodDark, TRIM)
-	end
-	box(m, "Platform", Vector3.new(6.4, 0.4, 6.4), base * CFrame.new(0, 5.2, 0), C.WoodDark, TRIM)
-	post(
-		m,
-		"Tank",
-		6,
-		6.4,
-		base * CFrame.new(0, 5.4, 0),
-		C.Wood,
-		{ decor = true, Material = Enum.Material.WoodPlanks }
+	MeshKit.place(m, Meshes.WaterTank, base)
+end
+
+-- A sash window in an opening `width` by `height` (its middle at `base`, on the wall, facing -Z):
+-- a pane of glass, dark or lit, and the sculpted surround, sashes, sill and keystone, some with
+-- drapes, painted the building's trim colour.
+local WINDOW_W, WINDOW_H = 2.6, 4.32 -- the sculpted window's own opening
+local function townWindow(
+	parent: Instance,
+	base: CFrame,
+	width: number,
+	height: number,
+	trim: Color3,
+	lit: Color3?,
+	drapes: boolean
+)
+	box(
+		parent,
+		"Glass",
+		Vector3.new(width - 0.02, height - 0.02, 0.06),
+		base * CFrame.new(0, 0, -0.01),
+		lit or DARK_GLASS,
+		if lit then GLOW else with(TRIM, { Reflectance = 0.15 })
 	)
-	for _, y in { 6.6, 9.8 } do
-		post(m, "Hoop", 0.3, 6.6, base * CFrame.new(0, y, 0), C.Charcoal, TRIM)
+	local sx, sy = width / WINDOW_W, height / WINDOW_H
+	MeshKit.place(parent, if drapes then Meshes.TownWindowDrapes else Meshes.TownWindow, base, {
+		stretch = Vector3.new(sx, sy, math.min(1, (sx + sy) / 2)),
+		colors = { Frame = trim },
+		shadows = false,
+	})
+end
+
+-- A shop on a town building's ground floor, from the shop row's kit: a panelled door painted the
+-- shop's colour, a big shop window (lit when open), a sign board, maybe a striped awning, and a
+-- moulded cornice with brackets over it all. `origin` is the front's bottom middle.
+local SHOP_WINDOW_X = 2.2 -- the shop window's middle, between the door and the far end
+local function townShop(parent: Instance, origin: CFrame, w: number, spec: Spec)
+	local colour = spec.shopColour or C.Navy
+	local open = spec.open == true
+	MeshKit.place(parent, Meshes.ShopDoor, origin * CFrame.new(-w / 2 + 2.8, 0, 0), {
+		colors = { Door = colour },
+		shadows = false,
+	})
+	Props.window(parent, origin * CFrame.new(SHOP_WINDOW_X, 3.9, 0), 12, 4.6, open)
+	if spec.awning then
+		Props.awning(parent, origin * CFrame.new(SHOP_WINDOW_X, 7.0, 0), 14, colour, C.White)
 	end
-	post(m, "Lid", 0.8, 6.8, base * CFrame.new(0, 11.4, 0), C.Charcoal, TRIM)
-	post(m, "LidTop", 1.1, 4, base * CFrame.new(0, 12.2, 0), C.Charcoal, TRIM)
-	post(m, "LidCap", 0.6, 1.6, base * CFrame.new(0, 13.3, 0), C.Charcoal, TRIM)
+	local signWidth = 18
+	for _, size in { 24, 22, 20 } do
+		if size <= w - 4 then
+			signWidth = size
+			break
+		end
+	end
+	local signModel = SHOP_SIGNS[signWidth]
+	local sign = origin * CFrame.new(0, 8.0, 0)
+	MeshKit.place(parent, signModel, sign, { colors = { Frame = colour }, shadows = false })
+	if spec.shop then
+		Exhibits.writeOn(parent, signModel, "Sign", sign, spec.shop, { color = C.Navy })
+	end
+	-- the cornice whose span (its width and 1.8 of returns) is nearest, stretched to fit
+	local best, bestGap = 22, math.huge
+	for size in SHOP_CORNICES do
+		local gap = math.abs(size + 1.8 - (w - 0.2))
+		if gap < bestGap then
+			best, bestGap = size, gap
+		end
+	end
+	MeshKit.place(parent, SHOP_CORNICES[best], origin * CFrame.new(0, 10.4, 0), {
+		stretch = Vector3.new((w - 0.2) / (best + 1.8), 1, 1),
+		shadows = false,
+	})
 end
 
 -- `origin` is the bottom centre of the front wall at ground level; the front faces -Z and the
@@ -216,14 +294,12 @@ local function building(parent: Instance, origin: CFrame, spec: Spec): Model
 	local mass = with(SOLID, { Material = material })
 
 	box(m, "Body", Vector3.new(w, h + 1.5, d), at(0, (h - 1.5) / 2, d / 2), wall, mass)
-	box(m, "Plinth", Vector3.new(w - 0.04, 1.3, 0.35), at(0, 0.4, -0.12), shade(wall, 0.72), TRIM)
 
-	-- windows: a dark band per floor, piers between the openings, a sill under each band
+	-- windows: a sculpted sash window in each opening, some lit, some with drapes
 	local ww = spec.windowWidth or 2.6
 	local wh = storey * 0.48
 	local cols = math.max(1, math.floor((w - 1.5) / 5))
 	local pitchX = w / cols
-	local bandW = (cols - 1) * pitchX + ww
 	local firstRow = if ground == "plain" or ground == "house" then 0 else 1
 	local doorX: number? = nil
 	if ground == "house" then
@@ -231,131 +307,75 @@ local function building(parent: Instance, origin: CFrame, spec: Spec): Model
 	end
 	for floor = firstRow, floors - 1 do
 		local yc = floor * storey + storey * 0.54
-		box(
-			m,
-			"Windows",
-			Vector3.new(bandW, wh, 0.12),
-			at(0, yc, -0.04),
-			DARK_GLASS,
-			with(TRIM, { Reflectance = 0.15 })
-		)
-		local sillY = yc - wh / 2 - 0.15
-		if floor == 0 and doorX then
-			local left, right = -bandW / 2 - 0.4, bandW / 2 + 0.4
-			local d0, d1 = doorX - 1.8, doorX + 1.8
-			if d0 - left > 0.5 then
-				box(
-					m,
-					"Sill",
-					Vector3.new(d0 - left, 0.3, 0.5),
-					at((left + d0) / 2, sillY, -0.25),
-					trim,
-					TRIM
-				)
-			end
-			if right - d1 > 0.5 then
-				box(
-					m,
-					"Sill",
-					Vector3.new(right - d1, 0.3, 0.5),
-					at((d1 + right) / 2, sillY, -0.25),
-					trim,
-					TRIM
-				)
-			end
-		else
-			box(m, "Sill", Vector3.new(bandW + 0.8, 0.3, 0.5), at(0, sillY, -0.25), trim, TRIM)
-		end
 		for col = 1, cols do
 			local x = -w / 2 + pitchX * (col - 0.5)
 			local isDoor = floor == 0 and doorX ~= nil and math.abs(x - doorX) < 0.1
-			if not isDoor and rng:NextNumber() < lit then
-				box(
-					m,
-					"Lit",
-					Vector3.new(ww - 0.2, wh - 0.2, 0.1),
-					at(x, yc, -0.12),
-					spec.litColour or pick(rng, LIT),
-					GLOW
-				)
+			if not isDoor then
+				local glow = if rng:NextNumber() < lit then spec.litColour or pick(rng, LIT) else nil
+				townWindow(m, at(x, yc, 0), ww, wh, trim, glow, rng:NextNumber() < 0.45)
 			end
 		end
 	end
-	if cols > 1 and floors > firstRow then
-		local y0 = firstRow * storey + storey * 0.54 - wh / 2 - 0.06
-		local y1 = (floors - 1) * storey + storey * 0.54 + wh / 2 + 0.06
-		for col = 1, cols - 1 do
-			box(
-				m,
-				"Pier",
-				Vector3.new(pitchX - ww, y1 - y0, 0.24),
-				at(-w / 2 + pitchX * col, (y0 + y1) / 2, -0.1),
-				wall,
-				with(TRIM, { Material = material })
-			)
-		end
-	end
 
-	-- ground floor
+	-- a plinth along the foot of the front, broken at the doors
+	local gaps: { number } = {} -- pairs of x: where each door's surround starts and ends
 	if ground == "house" and doorX then
-		box(m, "Door", Vector3.new(2.8, 6.6, 0.3), at(doorX, 3.3, -0.12), pick(rng, DOORS), TRIM)
-		box(m, "Knob", Vector3.new(0.3, 0.3, 0.2), at(doorX + 0.9, 3.3, -0.35), C.Brass, TRIM)
-		box(m, "Step", Vector3.new(4, 0.5, 1.4), at(doorX, 0.25, -0.75), shade(trim, 0.85), TRIM)
-		box(m, "Canopy", Vector3.new(3.8, 0.3, 1.4), at(doorX, 7.25, -0.7), trim, TRIM)
-		box(m, "DoorLamp", Vector3.new(0.45, 0.6, 0.45), at(doorX + 1.75, 6.3, -0.3), C.WarmLight, GLOW)
+		gaps = { doorX - 1.95, doorX + 1.95 }
 	elseif ground == "shop" then
-		local open = spec.open == true
-		box(
-			m,
-			"ShopWindow",
-			Vector3.new(w - 7.5, 4.6, 0.14),
-			at(1.6, 3.6, -0.05),
-			if open then SHOP_GLOW else DARK_GLASS,
-			if open then GLOW else with(TRIM, { Reflectance = 0.2 })
-		)
-		box(m, "Stallriser", Vector3.new(w - 7.3, 1.1, 0.3), at(1.6, 0.85, -0.12), shade(wall, 0.6), TRIM)
-		box(
-			m,
-			"ShopDoor",
-			Vector3.new(3, 6.3, 0.26),
-			at(-w / 2 + 2.8, 3.15, -0.1),
-			if open then SHOP_GLOW else C.WoodDark,
-			if open then GLOW else TRIM
-		)
-		local fascia = box(
-			m,
-			"Fascia",
-			Vector3.new(w - 0.8, 1.9, 0.45),
-			at(0, 7.4, -0.2),
-			spec.shopColour or C.Navy,
-			TRIM
-		)
-		if spec.shop then
-			lettering(fascia, spec.shop, C.Cream, open)
-		end
+		gaps = { -w / 2 + 0.85, -w / 2 + 4.75 }
 	elseif ground == "roller" then
 		local doors = math.max(1, math.floor(w / 16))
 		for i = 1, doors do
 			local x = -w / 2 + (w / doors) * (i - 0.5)
+			table.insert(gaps, x - 5.45)
+			table.insert(gaps, x + 5.45)
+		end
+	end
+	local from = -w / 2 + 0.02
+	for i = 1, #gaps + 1, 2 do
+		local to = if gaps[i] then math.max(gaps[i], from) else w / 2 - 0.02
+		if to - from > 0.1 then
 			box(
 				m,
-				"RollerDoor",
-				Vector3.new(9, 8, 0.24),
-				at(x, 4, -0.06),
-				C.Steel,
-				with(TRIM, { Material = Enum.Material.Metal })
+				"Plinth",
+				Vector3.new(to - from, 1.3, 0.35),
+				at((from + to) / 2, 0.4, -0.12),
+				shade(wall, 0.72),
+				TRIM
 			)
-			box(m, "DoorHead", Vector3.new(10, 0.9, 0.6), at(x, 8.45, -0.25), C.Charcoal, TRIM)
-			for _, side in { -1, 1 } do
-				box(m, "Bumper", Vector3.new(0.6, 2.4, 0.6), at(x + side * 5.1, 1.2, -0.3), C.Stripe, TRIM)
-			end
+		end
+		from = gaps[i + 1] or from
+	end
+
+	-- ground floor
+	if ground == "house" and doorX then
+		-- a panelled front door with a fanlight and a step, a hood on brackets over it and a
+		-- brass lamp beside it
+		MeshKit.place(m, Meshes.ShopDoor, at(doorX, 0, 0), {
+			colors = { Door = pick(rng, DOORS), Frame = trim },
+			shadows = false,
+		})
+		MeshKit.place(m, Meshes.DoorHood, at(doorX, 7.0, 0), { colors = { Frame = trim }, shadows = false })
+		local side = if doorX > 0 then -1 else 1
+		MeshKit.place(m, Meshes.WallSconce, at(doorX + side * 2.7, 4.9, 0), { shadows = false })
+	elseif ground == "shop" then
+		townShop(m, origin, w, spec)
+	elseif ground == "roller" then
+		local doors = math.max(1, math.floor(w / 16))
+		for i = 1, doors do
+			local x = -w / 2 + (w / doors) * (i - 0.5)
+			MeshKit.place(m, Meshes.RollerDoor, at(x, 0, 0), { shadows = false })
 		end
 	end
 
 	-- roof
 	local roof = spec.roof or "flat"
 	if roof == "flat" then
-		box(m, "Cornice", Vector3.new(w + 0.8, 1, 0.9), at(0, h - 0.4, -0.3), trim, TRIM)
+		MeshKit.place(m, Meshes.TownCornice, at(0, h - 1, 0), {
+			stretch = Vector3.new(w + 0.8, 1, 1),
+			colors = { Frame = trim },
+			shadows = false,
+		})
 		box(m, "Parapet", Vector3.new(w + 0.2, 1.3, d + 0.2), at(0, h + 0.65, d / 2), shade(wall, 0.9), mass)
 		box(
 			m,
@@ -371,7 +391,7 @@ local function building(parent: Instance, origin: CFrame, spec: Spec): Model
 		end
 		for _ = 1, rng:NextInteger(0, 2) do
 			local spot = at(rng:NextNumber(-w / 2 + 3, w / 2 - 3), top, rng:NextNumber(3, d * 0.4))
-			MeshKit.place(m, Meshes.AirCon, spot * yaw(90 * rng:NextInteger(0, 3)), { scale = 0.65 })
+			MeshKit.place(m, Meshes.AirConRoof, spot * yaw(90 * rng:NextInteger(0, 3)), { scale = 0.65 })
 		end
 		if rng:NextNumber() < 0.5 then
 			box(
@@ -420,21 +440,15 @@ local function building(parent: Instance, origin: CFrame, spec: Spec): Model
 			shade(wall, 0.8),
 			with(TRIM, { Material = Enum.Material.Brick })
 		)
-		box(m, "ChimneyCap", Vector3.new(2.3, 0.4, 2.3), at(cx, h + rise + 2.7, d / 2 + 1), C.Charcoal, TRIM)
+		MeshKit.place(m, Meshes.ChimneyTop, at(cx, h + rise + 2.5, d / 2 + 1), { shadows = false })
 		if rng:NextNumber() < 0.55 and w > 16 then
 			-- a dormer window in the front slope
 			local dx = (if cx > 0 then -1 else 1) * rng:NextNumber(2, w / 2 - 5)
 			local zf = 1.6
 			local ys = h + zf * math.tan(pitch)
 			box(m, "Dormer", Vector3.new(3.4, 3.4, 3.5), at(dx, ys + 1.2, zf + 1.75), wall, TRIM)
-			box(
-				m,
-				"DormerWindow",
-				Vector3.new(1.9, 1.9, 0.12),
-				at(dx, ys + 1.3, zf - 0.04),
-				if rng:NextNumber() < lit then pick(rng, LIT) else DARK_GLASS,
-				if rng:NextNumber() < 0.5 then GLOW else TRIM
-			)
+			local glow = if rng:NextNumber() < lit then pick(rng, LIT) else nil
+			townWindow(m, at(dx, ys + 1.3, zf), 1.14, 1.9, trim, glow, false)
 			box(m, "DormerRoof", Vector3.new(4, 0.35, 4.2), at(dx, ys + 3.05, zf + 1.6), roofColour, TRIM)
 		end
 	elseif roof == "front" then
@@ -469,15 +483,8 @@ local function building(parent: Instance, origin: CFrame, spec: Spec): Model
 			TRIM
 		)
 		local gy = h + rise * 0.36
-		box(
-			m,
-			"GableWindow",
-			Vector3.new(1.8, 2.2, 0.12),
-			at(0, gy, -0.05),
-			if rng:NextNumber() < lit then pick(rng, LIT) else DARK_GLASS,
-			if rng:NextNumber() < 0.5 then GLOW else TRIM
-		)
-		box(m, "GableSill", Vector3.new(2.4, 0.25, 0.4), at(0, gy - 1.25, -0.2), trim, TRIM)
+		local glow = if rng:NextNumber() < lit then pick(rng, LIT) else nil
+		townWindow(m, at(0, gy, 0), 1.3, 2.2, trim, glow, rng:NextNumber() < 0.5)
 		box(
 			m,
 			"Chimney",
@@ -486,6 +493,7 @@ local function building(parent: Instance, origin: CFrame, spec: Spec): Model
 			shade(wall, 0.8),
 			with(TRIM, { Material = Enum.Material.Brick })
 		)
+		MeshKit.place(m, Meshes.ChimneyTop, at(w / 4, h + rise + 1.5, d - 3), { shadows = false })
 	else
 		box(m, "Coping", Vector3.new(w + 0.4, 0.6, d + 0.4), at(0, h + 0.3, d / 2), shade(wall, 0.85), mass)
 	end
@@ -820,18 +828,17 @@ local function diner(parent: Instance)
 	lettering(face, "NIGHT OWL DINER", Color3.fromRGB(255, 190, 210), true, Enum.Font.GothamBlack)
 	local neon = box(m, "SignLight", Vector3.new(0.4, 0.4, 0.4), at(0, h + 5.4, 2.6), cream, holder)
 	Build.pointLight(neon, Color3.fromRGB(255, 120, 170), 14, 0.8)
-	MeshKit.place(m, Meshes.AirCon, at(-4, h, d - 5), { scale = 0.7 })
-	MeshKit.place(m, Meshes.AirCon, at(5, h, d - 5) * yaw(180), { scale = 0.7 })
+	MeshKit.place(m, Meshes.AirConRoof, at(-4, h, d - 5), { scale = 0.7 })
+	MeshKit.place(m, Meshes.AirConRoof, at(5, h, d - 5) * yaw(180), { scale = 0.7 })
 	MeshKit.place(m, Meshes.TurbineVent, at(-10, h, d - 7), { shadows = false })
 end
 
-local function laundromatExtras(parent: Instance, origin: CFrame, width: number)
-	-- washing machine doors seen through the window
+local function laundromatExtras(parent: Instance, origin: CFrame)
+	-- washing machines seen through the shop window, one in each of its panes (12 wide,
+	-- mullions 4 apart)
 	local m = Build.model(parent, "Washers")
-	local span = width - 9
-	for i = 0, 3 do
-		local x = 1.6 - span / 2 + 1.4 + i * (span - 2.8) / 3
-		local c = origin * CFrame.new(x, 3.5, -0.2)
+	for i = -1, 1 do
+		local c = origin * CFrame.new(SHOP_WINDOW_X + 4 * i, 3.4, -0.2)
 		cyl(m, "WasherRing", 0.2, 2.6, c * Build.ALONG_Z, C.Chrome, METAL)
 		cyl(
 			m,
@@ -844,7 +851,7 @@ local function laundromatExtras(parent: Instance, origin: CFrame, width: number)
 		)
 	end
 	local light =
-		box(m, "ShopLight", Vector3.new(0.5, 0.5, 0.5), origin * CFrame.new(0, 4, -2), C.White, INVISIBLE)
+		box(m, "ShopLight", Vector3.new(0.5, 0.5, 0.5), origin * CFrame.new(0, 4, -2), C.White, LAMP)
 	Build.pointLight(light, Color3.fromRGB(220, 236, 255), 18, 1)
 end
 
@@ -878,7 +885,7 @@ local function miniMartExtras(parent: Instance, origin: CFrame, width: number)
 		{ color = C.Cream, font = Enum.Font.FredokaOne, pixelsPerStud = 30 }
 	)
 	local light =
-		box(m, "ShopLight", Vector3.new(0.5, 0.5, 0.5), origin * CFrame.new(0, 4, -2), C.White, INVISIBLE)
+		box(m, "ShopLight", Vector3.new(0.5, 0.5, 0.5), origin * CFrame.new(0, 4, -2), C.White, LAMP)
 	Build.pointLight(light, Color3.fromRGB(236, 244, 255), 18, 1)
 end
 
@@ -1441,6 +1448,7 @@ function Backdrop.build(parent: Instance)
 				ground = "shop",
 				shop = "CRUMB & CO. BAKERY",
 				shopColour = C.RedDark,
+				awning = true,
 				seed = 141,
 			},
 			{
@@ -1478,7 +1486,7 @@ function Backdrop.build(parent: Instance)
 			},
 		}
 	)
-	laundromatExtras(corners, westSide[3], 26)
+	laundromatExtras(corners, westSide[3])
 	miniMartExtras(corners, westSide[4], 28.4)
 	diner(corners)
 	local eastSide = row(
@@ -1518,6 +1526,7 @@ function Backdrop.build(parent: Instance)
 				ground = "shop",
 				shop = "MOZZA PIZZA",
 				shopColour = C.Red,
+				awning = true,
 				open = true,
 				seed = 161,
 			},
@@ -1568,6 +1577,7 @@ function Backdrop.build(parent: Instance)
 				ground = "shop",
 				shop = "NEWS & SWEETS",
 				shopColour = C.Navy,
+				awning = true,
 				seed = 172,
 			},
 			{
@@ -1578,6 +1588,7 @@ function Backdrop.build(parent: Instance)
 				ground = "shop",
 				shop = "PETAL PUSHERS FLOWERS",
 				shopColour = C.Pink,
+				awning = true,
 				seed = 173,
 			},
 		}
