@@ -378,7 +378,7 @@ function Arch.tiles(
 	return folder
 end
 
--- Roof over a room: a ceiling face inside, a roof slab on top, optional holes for skylights.
+-- Roof over a room: a ceiling face inside, a gravelled roof slab on top, optional holes for skylights.
 function Arch.roof(
 	parent: Instance,
 	rect: Rect,
@@ -388,7 +388,17 @@ function Arch.roof(
 	holes: { Rect }?
 )
 	local folder = Build.folder(parent, "Roof")
-	Arch.slab(folder, "Roof", rect, ceilingY + 0.1, ceilingY + 0.9, roofColor, nil, holes)
+	-- (a gravel-ballasted flat roof)
+	Arch.slab(
+		folder,
+		"Roof",
+		rect,
+		ceilingY + 0.1,
+		ceilingY + 0.9,
+		roofColor,
+		{ Material = Enum.Material.Pebble },
+		holes
+	)
 	Arch.slab(folder, "Ceiling", rect, ceilingY, ceilingY + 0.1, ceilingColor, DECOR, holes)
 	return folder
 end

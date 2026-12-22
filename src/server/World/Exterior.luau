@@ -63,6 +63,19 @@ local Meshes = {
 	BalustradeBay = require(script.Parent.Meshes.BalustradeBay) :: MeshKit.ModelData,
 	BalustradePier = require(script.Parent.Meshes.BalustradePier) :: MeshKit.ModelData,
 	RoofUrn = require(script.Parent.Meshes.RoofUrn) :: MeshKit.ModelData,
+	-- the vault's outside in the back alley (props_bunker.py)
+	VaultPier = require(script.Parent.Meshes.VaultPier) :: MeshKit.ModelData,
+	VaultCoping = require(script.Parent.Meshes.VaultCoping) :: MeshKit.ModelData,
+	AlarmBell = require(script.Parent.Meshes.AlarmBell) :: MeshKit.ModelData,
+	SecurityFlood = require(script.Parent.Meshes.SecurityFlood) :: MeshKit.ModelData,
+	CornerGuard = require(script.Parent.Meshes.CornerGuard) :: MeshKit.ModelData,
+	-- roof clutter (props_rooftop.py)
+	SatelliteDish = require(script.Parent.Meshes.SatelliteDish) :: MeshKit.ModelData,
+	AlarmMast = require(script.Parent.Meshes.AlarmMast) :: MeshKit.ModelData,
+	VentStack = require(script.Parent.Meshes.VentStack) :: MeshKit.ModelData,
+	RoofDrain = require(script.Parent.Meshes.RoofDrain) :: MeshKit.ModelData,
+	AirTerminal = require(script.Parent.Meshes.AirTerminal) :: MeshKit.ModelData,
+	RoofCable = require(script.Parent.Meshes.RoofCable) :: MeshKit.ModelData,
 }
 -- a shop's sign board and cornice, by the shop's width (sign: the shop's width less 4)
 local SHOP_SIGNS: { [number]: MeshKit.ModelData } = {
@@ -79,7 +92,7 @@ local SHOP_CORNICES: { [number]: MeshKit.ModelData } = {
 }
 
 local C = Build.Palette
-local box, wedge, cyl, ball, post = Build.box, Build.wedge, Build.cylinder, Build.ball, Build.post
+local box, wedge, cyl, post = Build.box, Build.wedge, Build.cylinder, Build.post
 local DECOR = { decor = true }
 -- an invisible stand-in that players bump into, under a sculpted model
 local HIDDEN = { Transparency = 1, CastShadow = false, CanQuery = false, CanTouch = false }
@@ -892,11 +905,81 @@ local function backAreas(parent: Instance)
 		C.Stripe,
 		C.Black
 	)
-	-- graffiti on the vault's back wall
+	-- the vault where it stands out into the alley: stepped concrete piers, a coping round its
+	-- top, an alarm bell, floodlights, a camera on the corner, striped corner guards,
+	-- drainpipes, warning signs, and graffiti between two piers
+	local vault = Build.model(m, "VaultOutside")
+	local vx0, vx1, vz0, vz1 = 92, 144, -110, -66 -- its outside faces
+	MeshKit.place(vault, Meshes.VaultCoping, CFrame.new((vx0 + vx1) / 2, F, (vz0 + vz1) / 2))
+	local function pier(base: CFrame)
+		box(vault, "Pier", Vector3.new(3.2, 16, 1.75), base * CFrame.new(0, 8, -0.875), C.Concrete, HIDDEN)
+		MeshKit.place(vault, Meshes.VaultPier, base)
+	end
+	for _, x in { 100, 112, 124, 136 } do
+		pier(CFrame.new(x, F, vz0))
+	end
+	for _, z in { -102.25, -90.25 } do
+		pier(CFrame.new(vx0, F, z) * FACE_WEST)
+	end
+	for _, z in { -102, -88, -74 } do
+		pier(CFrame.new(vx1, F, z) * FACE_EAST)
+	end
+	MeshKit.place(vault, Meshes.CornerGuard, CFrame.new(vx0, F, vz0), { shadows = false })
+	MeshKit.place(vault, Meshes.CornerGuard, CFrame.new(vx1, F, vz0) * FACE_EAST, { shadows = false })
+	local bell = CFrame.new(106, F + 12.5, vz0)
+	MeshKit.place(vault, Meshes.AlarmBell, bell)
+	Exhibits.writeOn(
+		vault,
+		Meshes.AlarmBell,
+		"Label",
+		bell,
+		"GOUDA SECURITY",
+		{ color = C.Red, font = Enum.Font.GothamBlack, padding = 0.08 }
+	)
+	for _, spot in { CFrame.new(95.6, F + 15.6, vz0), CFrame.new(139.6, F + 15.6, vz0) } do
+		MeshKit.place(vault, Meshes.SecurityFlood, spot, { shadows = false })
+		local lens = box(
+			vault,
+			"FloodLens",
+			Vector3.new(0.2, 0.2, 0.2),
+			MeshKit.at(Meshes.SecurityFlood, "Lens", spot),
+			C.WarmLight,
+			{ decor = true, Transparency = 1, CastShadow = false }
+		)
+		local light = Build.spotLight(lens, Enum.NormalId.Front, Color3.fromRGB(255, 236, 200), 32, 70, 1.8)
+		light.Shadows = false
+	end
+	Exhibits.securityCamera(vault, CFrame.new(vx0, F + 14.5, -107) * FACE_WEST, 35)
+	drainpipe(vault, CFrame.new(vx0, F, -84) * FACE_WEST, F + 17.6)
+	drainpipe(vault, CFrame.new(vx1, F, -107.6) * FACE_EAST, F + 17.6)
+	Props.wallSign(
+		vault,
+		CFrame.new(vx0, F + 6.5, -96.25) * FACE_WEST,
+		Vector2.new(5, 2.4),
+		"DANGER\nVAULT WALL\nNO DRILLING",
+		C.Stripe,
+		C.Black
+	)
+	Props.wallSign(
+		vault,
+		CFrame.new(130, F + 6, vz0),
+		Vector2.new(5.4, 2.4),
+		"THIS WALL IS\n4 STUDS THICK\n(WE CHECKED)",
+		C.White,
+		C.Navy
+	)
+	Props.wallSign(
+		vault,
+		CFrame.new(vx1, F + 6, -95) * FACE_EAST,
+		Vector2.new(5, 2.4),
+		"NO LOITERING\n(THAT MEANS\nYOU, PIGEONS)",
+		C.Navy,
+		C.White
+	)
 	local tag = box(
 		m,
 		"Graffiti",
-		Vector3.new(14, 4, 0.05),
+		Vector3.new(8.6, 3, 0.05),
 		CFrame.new(118, F + 6, -110.1),
 		C.White,
 		{ decor = true, Transparency = 1 }
@@ -1360,20 +1443,77 @@ local function roofs(parent: Instance)
 		urn(rail, spot[1], spot[2], capTop)
 	end
 
-	-- satellite dish on the gift shop
-	local dish = CFrame.new(20, giftRoof, -24)
-	post(m, "DishPost", 2, 0.4, dish, C.Steel)
-	cyl(m, "Dish", 0.3, 3.4, dish * CFrame.new(0, 2.6, 0) * CFrame.Angles(0, 0, math.rad(60)), C.White, DECOR)
-	-- antenna and a warning sign on the vault
-	post(m, "Antenna", 8, 0.3, CFrame.new(138, vaultRoof, -104), C.Steel, DECOR)
-	ball(
+	-- vent stacks (each with something to bump into) and roof drains
+	for _, spot in
+		{
+			{ -24, giftRoof, 2 },
+			{ 8, giftRoof, -26 },
+			{ -8, giftRoof, 4 },
+			{ -16, giftRoof, -40 },
+			{ 6, giftRoof, -56 },
+			{ 40, staffRoof, -66 },
+			{ 64, staffRoof, -52 },
+			{ 36, hallRoof, -40 },
+			{ 124, hallRoof, 4 },
+		}
+	do
+		local base = CFrame.new(spot[1], spot[2], spot[3])
+		post(m, "VentStack", 1.8, 0.4, base, C.White, HIDDEN)
+		MeshKit.place(m, Meshes.VentStack, base, { shadows = false })
+	end
+	for _, spot in
+		{
+			{ -26, giftRoof, -26 },
+			{ 24, giftRoof, 6 },
+			{ -26, giftRoof, -78 },
+			{ 88, staffRoof, -50 },
+			{ 34, hallRoof, 6 },
+			{ 136, hallRoof, -42 },
+			{ 98, vaultRoof, -104 },
+		}
+	do
+		MeshKit.place(m, Meshes.RoofDrain, CFrame.new(spot[1], spot[2], spot[3]), { shadows = false })
+	end
+
+	-- a satellite dish on a ballasted frame on the gift shop, looking south over the street
+	local dish = CFrame.new(20, giftRoof, -24) * yaw(165)
+	box(m, "DishFrame", Vector3.new(3.2, 0.6, 3.2), dish * CFrame.new(0, 0.3, 0.3), C.Steel, HIDDEN)
+	box(m, "DishMast", Vector3.new(0.4, 2.6, 0.4), dish * CFrame.new(0, 1.6, 0.5), C.Steel, HIDDEN)
+	MeshKit.place(m, Meshes.SatelliteDish, dish)
+	-- the alarm company's radio mast on the vault, its transmitter box turned toward the skylight
+	local mast = CFrame.new(138, vaultRoof, -104) * yaw(135)
+	post(m, "Mast", 7.4, 0.3, mast, C.Steel, HIDDEN)
+	box(m, "Transmitter", Vector3.new(1.5, 1.7, 0.7), mast * CFrame.new(1.2, 0.85, 0.2), C.Steel, HIDDEN)
+	MeshKit.place(m, Meshes.AlarmMast, mast)
+	Exhibits.writeOn(
 		m,
-		"AntennaLight",
-		0.5,
-		CFrame.new(138, vaultRoof + 8.2, -104),
-		C.Red,
-		{ decor = true, Material = Enum.Material.Neon }
+		Meshes.AlarmMast,
+		"Label",
+		mast,
+		"ALARM LINK",
+		{ color = C.Red, font = Enum.Font.GothamBlack, padding = 0.05 }
 	)
+	-- lightning rods round the vault's coping, joined by a copper cable (which leaves a gap where
+	-- the catwalk's stair comes up)
+	local rodY = F + Layout.Vault.height + 1.07
+	local function rods(a: Vector3, b: Vector3, count: number, first: boolean, last: boolean)
+		local from, to = Vector3.new(a.X, rodY, a.Z), Vector3.new(b.X, rodY, b.Z)
+		for i = if first then 0 else 1, if last then count else count - 1 do
+			local p = from:Lerp(to, i / count)
+			MeshKit.place(m, Meshes.AirTerminal, CFrame.new(p), { shadows = false })
+		end
+		MeshKit.place(
+			m,
+			Meshes.RoofCable,
+			CFrame.lookAt(from, to) * yaw(90),
+			{ stretch = Vector3.new((to - from).Magnitude, 1, 1), shadows = false }
+		)
+	end
+	rods(Vector3.new(92, 0, -110), Vector3.new(144, 0, -110), 6, true, true)
+	rods(Vector3.new(144, 0, -110), Vector3.new(144, 0, -66), 5, false, true)
+	rods(Vector3.new(144, 0, -66), Vector3.new(92, 0, -66), 6, false, true)
+	rods(Vector3.new(92, 0, -66), Vector3.new(92, 0, -75.6), 1, false, true)
+	rods(Vector3.new(92, 0, -80.4), Vector3.new(92, 0, -110), 4, true, false)
 
 	-- the catwalk: out of the Stinky skylight, east over the staff roof, up the stairs, over to the Vault skylight
 	local walk = Build.model(m, "Catwalk")
