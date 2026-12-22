@@ -439,9 +439,47 @@ def mouse_king() -> Sculpt:
     return s
 
 
+def hall_pilaster(height: float = 21.8):
+    def build() -> Sculpt:
+        """A flat pilaster for the Hall's walls, matching the columns opposite (its foot's middle on
+        the wall at the origin, facing -Z, 2.4 wide and standing 0.5 proud): a plinth, the
+        columns' base mouldings carried round it, a shaft with five flutes, a necking bead, an
+        echinus and an abacus under the beam at `height`. Its back half is buried in the wall."""
+        from csg import Solid, frame_mesh
+        from mesher import box_mesh
+        from props_staff import _pill
+        from props_townhall import _turned
+
+        s = Sculpt()
+        H = height
+        hx, hz = 1.2, 0.5
+        s.box("Plinth", MARBLE_DARK, (0.0, 0.5, 0.0), (hx + 0.5, 0.5, hz + 0.5), 0.05)
+        base = [
+            (0.0, -1.98), (0.0, -1.86), (0.12, -1.82), (0.17, -1.72), (0.12, -1.62), (0.08, -1.58), (0.1, -1.5),
+            (0.18, -1.44), (0.3, -1.4), (0.37, -1.32), (0.4, -1.2), (0.37, -1.08), (0.3, -1.0),
+        ]
+        s.mesh("Marble", MARBLE, _turned(frame_mesh(hx, hz, base), rot_x(90)))
+        y0, y1 = 1.98, H - 2.62
+        shaft = Solid.of(box_mesh(np.array([0.0, (y0 + y1) / 2, 0.0]), np.array([hx, (y1 - y0) / 2, hz]), 0.0))
+        flutes = Solid.union_all([Solid.of(_pill((x, y0 + 0.5, -hz + 0.04), (x, y1 - 0.5, -hz + 0.04), 0.15, 10)) for x in (-0.84, -0.42, 0.0, 0.42, 0.84)])
+        s.mesh("Marble", MARBLE, (shaft - flutes).mesh())
+        cap = [
+            (0.0, -2.62), (0.03, -2.6), (0.1, -2.52), (0.1, -2.47), (0.03, -2.39), (0.0, -2.37), (0.0, -2.02),
+            (0.06, -1.97), (0.06, -1.91), (0.03, -1.89), (0.1, -1.8), (0.25, -1.65), (0.4, -1.47), (0.52, -1.33),
+            (0.64, -1.19), (0.64, -1.1),
+        ]
+        s.mesh("Marble", MARBLE, _turned(frame_mesh(hx, hz, cap), rot_x(-90), (0.0, H, 0.0)))
+        s.box("Plinth", MARBLE_DARK, (0.0, H - 0.55, 0.0), (hx + 0.7, 0.55, hz + 0.7), 0.06)
+        s.box("Plinth", MARBLE_DARK, (0.0, H - 1.03, 0.0), (hx + 0.6, 0.06, hz + 0.6), 0.03)
+        return s
+
+    return build
+
+
 MODELS = {
     "ColumnHall": column(21.8),
     "ColumnPortico": column(18.8),
+    "HallPilaster": hall_pilaster(21.8),
     "Pedestal": pedestal,
     "Stanchion": stanchion,
     "VelvetRope": velvet_rope,

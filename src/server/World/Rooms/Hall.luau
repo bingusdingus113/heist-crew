@@ -29,6 +29,8 @@ local Meshes = {
 	HatchLid = require(World.Meshes.HatchLid) :: MeshKit.ModelData,
 	HatchRailing = require(World.Meshes.HatchRailing) :: MeshKit.ModelData,
 	HatchRim = require(World.Meshes.HatchRim) :: MeshKit.ModelData,
+	-- the wall pilasters opposite the columns (tools/sculpt/props_hall.py)
+	HallPilaster = require(World.Meshes.HallPilaster) :: MeshKit.ModelData,
 }
 -- an invisible stand-in that players bump into, under a sculpted model
 local HIDDEN = { Transparency = 1, CastShadow = false, CanQuery = false, CanTouch = false }
@@ -132,18 +134,13 @@ local function structure(parent: Instance)
 	end
 
 	-- flat pilasters on the long walls, opposite the columns (skipping doors and windows)
+	-- (sculpted: a plinth, base mouldings, a fluted shaft and a capital like the columns')
 	local function pilaster(base: CFrame)
 		local h = BEAM_BOTTOM - F
-		box(m, "Pilaster", Vector3.new(2.4, h, 0.5), base * CFrame.new(0, h / 2, -0.25), MARBLE)
-		box(m, "PilasterBase", Vector3.new(3, 1.2, 0.8), base * CFrame.new(0, 0.6, -0.4), MARBLE_DARK, DECOR)
-		box(
-			m,
-			"PilasterCap",
-			Vector3.new(3, 1, 0.8),
-			base * CFrame.new(0, h - 0.45, -0.4),
-			MARBLE_DARK,
-			DECOR
-		)
+		assert(math.abs(h - 21.8) < 0.05, "the sculpted pilaster is 21.8 tall")
+		box(m, "Pilaster", Vector3.new(2.4, h, 0.5), base * CFrame.new(0, h / 2, -0.25), MARBLE, HIDDEN)
+		box(m, "PilasterBase", Vector3.new(3.4, 1, 1), base * CFrame.new(0, 0.5, -0.5), MARBLE_DARK, HIDDEN)
+		MeshKit.place(m, Meshes.HallPilaster, base)
 	end
 	for _, x in { 44, 76, 92, 112, 128 } do
 		pilaster(CFrame.new(x, F, NORTH) * FACE_SOUTH)
