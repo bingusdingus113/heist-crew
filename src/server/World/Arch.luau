@@ -29,7 +29,8 @@ export type Finish = {
 }
 
 -- An opening along a wall. `at` is the distance from the wall's start point to the opening's centre.
-export type Opening = { at: number, width: number, height: number, bottom: number? }
+-- `frame = false` leaves out the jambs, head and reveal lining (a sculpted surround fills in)
+export type Opening = { at: number, width: number, height: number, bottom: number?, frame: boolean? }
 
 export type Rect = { x0: number, x1: number, z0: number, z1: number }
 
@@ -215,6 +216,9 @@ function Arch.wall(
 		-- Door frames
 		if finish.trim then
 			for _, op in ops do
+				if op.frame == false then
+					continue
+				end
 				local o0, o1 = op.at - op.width / 2, op.at + op.width / 2
 				local bottom = y0 + (op.bottom or 0)
 				local headTop = bottom + op.height + 0.7

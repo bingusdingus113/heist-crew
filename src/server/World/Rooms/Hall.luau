@@ -23,6 +23,9 @@ local Meshes = {
 	CellarLadder = require(World.Meshes.CellarLadder) :: MeshKit.ModelData,
 	HallLantern = require(World.Meshes.HallLantern) :: MeshKit.ModelData,
 	HallLanternGlass = require(World.Meshes.HallLanternGlass) :: MeshKit.ModelData,
+	HallCurtains = require(World.Meshes.HallCurtains) :: MeshKit.ModelData,
+	HallWindow = require(World.Meshes.HallWindow) :: MeshKit.ModelData,
+	HallWindowDressing = require(World.Meshes.HallWindowDressing) :: MeshKit.ModelData,
 	HatchLid = require(World.Meshes.HatchLid) :: MeshKit.ModelData,
 	HatchRailing = require(World.Meshes.HatchRailing) :: MeshKit.ModelData,
 	HatchRim = require(World.Meshes.HatchRim) :: MeshKit.ModelData,
@@ -42,7 +45,6 @@ local MARBLE = Exhibits.Colors.Marble
 local MARBLE_DARK = Exhibits.Colors.MarbleDark
 local GOLD = Exhibits.Colors.Gold
 local CARPET = Color3.fromRGB(160, 30, 42)
-local STONE = Color3.fromRGB(206, 194, 170)
 
 local Hall = {}
 
@@ -244,22 +246,12 @@ local function window(parent: Instance, x: number)
 		Transparency = 0.45,
 		CastShadow = false,
 	})
-	box(m, "Mullion", Vector3.new(0.25, h, 0.35), CFrame.new(x, cy, z), C.WoodDark, DECOR)
-	for i = 1, 3 do
-		box(m, "Transom", Vector3.new(w, 0.25, 0.35), CFrame.new(x, bottom + i * h / 4, z), C.WoodDark, DECOR)
-	end
-	-- inside: marble sill. Outside: stone sill and a keystone over the head.
-	box(m, "Sill", Vector3.new(w + 1.4, 0.35, 1), CFrame.new(x, bottom - 0.1, z - 0.9), MARBLE_DARK, DECOR)
-	box(m, "OutsideSill", Vector3.new(w + 2, 0.5, 1), CFrame.new(x, bottom - 0.2, z + 0.9), STONE, DECOR)
-	box(
-		m,
-		"Keystone",
-		Vector3.new(1.2, 1.8, 0.7),
-		CFrame.new(x, bottom + h + 0.85, z + 0.75),
-		Color3.fromRGB(226, 214, 190),
-		DECOR
-	)
-	box(m, "Hood", Vector3.new(w + 2.4, 0.5, 0.9), CFrame.new(x, bottom + h + 1.9, z + 0.85), STONE, DECOR)
+	-- the sculpted sash joinery with its fanlight, the casing and marble stool inside, gold velvet
+	-- drapes, and the stone dressing on the street side (the wall leaves these openings unframed)
+	local origin = CFrame.new(x, bottom, z)
+	MeshKit.place(m, Meshes.HallWindow, origin)
+	MeshKit.place(m, Meshes.HallCurtains, origin)
+	MeshKit.place(m, Meshes.HallWindowDressing, CFrame.new(x, bottom, z + 0.5) * FACE_SOUTH)
 	return m
 end
 

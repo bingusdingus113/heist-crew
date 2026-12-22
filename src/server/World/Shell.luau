@@ -154,7 +154,10 @@ local function buildWalls(parent: Instance)
 	}
 	local hw = Layout.HallWindows
 	for _, x in hw.xs do
-		table.insert(hallFront, { at = x - 30, width = hw.width, height = hw.height, bottom = hw.bottom })
+		table.insert(
+			hallFront,
+			{ at = x - 30, width = hw.width, height = hw.height, bottom = hw.bottom, frame = false }
+		)
 	end
 	Arch.wall(walls, v(30, 10), v(140, 10), NORTH, F, 24, 1, Fin.Hall, Fin.Stone, hallFront, { ext0 = 0 })
 	-- West side: Stinky Room and gift shop
