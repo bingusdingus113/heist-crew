@@ -49,6 +49,7 @@ import props_cinema  # noqa: E402
 import props_townhall  # noqa: E402
 import props_extras  # noqa: E402
 import props_skyline  # noqa: E402
+import props_factory  # noqa: E402
 import props_yard  # noqa: E402
 from mesher import build_part, pack, stats, unpack_preview  # noqa: E402
 
@@ -57,7 +58,7 @@ OUT_DIR = os.path.join(REPO, "src", "server", "World", "Meshes")
 
 # every model: name -> (sculpt function, the file it is sculpted in)
 MODELS = {g.name: ((lambda g=g: guards.sculpt(g)), "guards.py") for g in guards.CAST}
-for module in (props_shop, props_hall, props_merch, props_misc, props_gallery, props_vault, props_street, props_town, props_plaza, props_yard, props_staff, props_staff2, props_stinky, props_cellar, props_security, props_facade, props_roadworks, props_banners, props_catwalk, props_portico, props_skylights, props_lantern, props_doors, props_windows, props_shop2, props_signs, props_street2, props_diner, props_buildings, props_cinema, props_townhall, props_extras, props_skyline):
+for module in (props_shop, props_hall, props_merch, props_misc, props_gallery, props_vault, props_street, props_town, props_plaza, props_yard, props_staff, props_staff2, props_stinky, props_cellar, props_security, props_facade, props_roadworks, props_banners, props_catwalk, props_portico, props_skylights, props_lantern, props_doors, props_windows, props_shop2, props_signs, props_street2, props_diner, props_buildings, props_cinema, props_townhall, props_extras, props_skyline, props_factory):
     for model_name, fn in module.MODELS.items():
         MODELS[model_name] = (fn, os.path.basename(module.__file__))
 

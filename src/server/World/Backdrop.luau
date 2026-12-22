@@ -49,6 +49,12 @@ local Meshes = {
 	KeySign = require(script.Parent.Meshes.KeySign) :: MeshKit.ModelData,
 	IceFreezer = require(script.Parent.Meshes.IceFreezer) :: MeshKit.ModelData,
 	StairHut = require(script.Parent.Meshes.StairHut) :: MeshKit.ModelData,
+	-- the Gouda & Gouder cheese works (tools/sculpt/props_factory.py)
+	FactorySawtooth = require(script.Parent.Meshes.FactorySawtooth) :: MeshKit.ModelData,
+	FactorySawtoothEnd = require(script.Parent.Meshes.FactorySawtoothEnd) :: MeshKit.ModelData,
+	FactoryChimney = require(script.Parent.Meshes.FactoryChimney) :: MeshKit.ModelData,
+	CheeseTank = require(script.Parent.Meshes.CheeseTank) :: MeshKit.ModelData,
+	FactorySignRig = require(script.Parent.Meshes.FactorySignRig) :: MeshKit.ModelData,
 	-- a plant room for the far blocks' roofs (tools/sculpt/props_skyline.py)
 	FarPlantRoom = require(script.Parent.Meshes.FarPlantRoom) :: MeshKit.ModelData,
 	-- the Roquefort cinema at the west end (tools/sculpt/props_cinema.py)
@@ -646,40 +652,14 @@ local function cheeseFactory(parent: Instance)
 		seed = 201,
 	})
 	local top = h + 0.6
-	-- sawtooth roof: brick gables to the front, glazing in the steep sides
+	-- sawtooth roof: ribbed sheeting, lit north lights in the steep sides (the last one backs onto
+	-- the next building, so it is brick), brick gables with stone coping and round vents
 	for k = 1, 6 do
 		local x = -w / 2 + 15 * (k - 0.5)
-		wedge(
-			m,
-			"Sawtooth",
-			Vector3.new(d, 7, 15),
-			at(x, top + 3.5, d / 2) * yaw(90),
-			Color3.fromRGB(84, 88, 100),
-			{ decor = true, Material = Enum.Material.Slate }
-		)
-		wedge(
-			m,
-			"SawtoothGable",
-			Vector3.new(0.4, 7, 15),
-			at(x, top + 3.5, -0.2) * yaw(90),
-			brick,
-			with(TRIM, { Material = Enum.Material.Brick })
-		)
-		if k < 6 then -- the last steep side backs onto the next building
-			box(
-				m,
-				"SawtoothGlass",
-				Vector3.new(0.3, 6, d - 2),
-				at(x + 7.65, top + 3.3, d / 2),
-				Color3.fromRGB(170, 214, 198),
-				GLOW
-			)
-		end
+		MeshKit.place(m, if k < 6 then Meshes.FactorySawtooth else Meshes.FactorySawtoothEnd, at(x, top, 0))
 	end
-	-- the name, lit up on the roof
-	for _, x in { -18, 0, 18 } do
-		box(m, "SignPost", Vector3.new(0.5, 10, 0.5), at(x, top + 5, 2.2), C.Charcoal, TRIM)
-	end
+	-- the name, lit up on the roof: a plain board for the words in sculpted steelwork (frame,
+	-- neon loop, lattice masts, catwalk, gooseneck lamps)
 	local sign = box(
 		m,
 		"FactorySign",
@@ -689,22 +669,18 @@ local function cheeseFactory(parent: Instance)
 		BIG
 	)
 	lettering(sign, "GOUDA & GOUDER · CHEESE WORKS", C.Cheese, true, Enum.Font.GothamBlack, 20)
-	for _, y in { -2.7, 2.7 } do
-		box(m, "SignTube", Vector3.new(48, 0.3, 0.3), at(0, top + 9.5 + y, 1.3), C.Cheese, GLOW)
-	end
-	-- chimney with a slow plume of smoke
-	local chimney = at(-30, 0, 30)
-	post(
+	MeshKit.place(m, Meshes.FactorySignRig, at(0, top, 0))
+	-- the chimney, its name in white brick down the front, and a slow plume of smoke
+	local chimney = at(-37.5, 0, 30)
+	MeshKit.place(m, Meshes.FactoryChimney, chimney)
+	Exhibits.writeOn(
 		m,
-		"Chimney",
-		66,
-		7,
+		Meshes.FactoryChimney,
+		"Name",
 		chimney,
-		Color3.fromRGB(150, 70, 56),
-		with(SOLID, { Material = Enum.Material.Brick })
+		"G\nO\nU\nD\nA",
+		{ color = C.Cream, font = Enum.Font.GothamBlack, padding = 0 }
 	)
-	post(m, "ChimneyBand", 2, 7.5, chimney * CFrame.new(0, 56, 0), C.Cheese, TRIM)
-	post(m, "ChimneyLip", 1.4, 7.8, chimney * CFrame.new(0, 64.6, 0), C.Charcoal, TRIM)
 	local source = box(
 		m,
 		"SmokeSource",
@@ -714,31 +690,8 @@ local function cheeseFactory(parent: Instance)
 		{ decor = true, Transparency = 1, CastShadow = false }
 	)
 	smoke(source)
-	-- a water tank painted like a cheese
-	local tank = at(36, top, 24)
-	for _, c in { { -3.6, -3.6 }, { 3.6, -3.6 }, { -3.6, 3.6 }, { 3.6, 3.6 } } do
-		box(m, "TankLeg", Vector3.new(0.7, 13, 0.7), tank * CFrame.new(c[1], 6.5, c[2]), C.Charcoal, TRIM)
-	end
-	box(m, "TankDeck", Vector3.new(10, 0.5, 10), tank * CFrame.new(0, 13.25, 0), C.Charcoal, TRIM)
-	post(m, "CheeseTank", 8, 10, tank * CFrame.new(0, 13.5, 0), C.Cheese, BIG)
-	post(m, "TankRim", 0.6, 10.4, tank * CFrame.new(0, 21.2, 0), C.Rind, TRIM)
-	post(m, "TankRoof", 1.2, 8, tank * CFrame.new(0, 21.8, 0), C.Rind, TRIM)
-	post(m, "TankRoof", 1.2, 5, tank * CFrame.new(0, 23, 0), C.Rind, TRIM)
-	post(m, "TankRoof", 1, 2, tank * CFrame.new(0, 24.2, 0), C.Rind, TRIM)
-	for _, hole in { { -35, 2.6, 2.2 }, { 5, 5.6, 2.8 }, { 38, 2.4, 1.7 }, { -12, 6.6, 1.4 }, { 24, 4, 1.2 } } do
-		local a = math.rad(hole[1])
-		local dir = Vector3.new(math.sin(a), 0, -math.cos(a))
-		local p = dir * 4.97 + Vector3.new(0, 13.5 + hole[2], 0)
-		cyl(
-			m,
-			"TankHole",
-			0.2,
-			hole[3],
-			tank * CFrame.lookAt(p, p + dir) * Build.ALONG_Z,
-			Color3.fromRGB(226, 166, 40),
-			TRIM
-		)
-	end
+	-- a water tank painted like a cheese, holes and all
+	MeshKit.place(m, Meshes.CheeseTank, at(36, top, 24))
 end
 
 ---------------------------------------------------------------------------
