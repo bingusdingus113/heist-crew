@@ -50,6 +50,14 @@ local Meshes = {
 	CinemaMarquee = require(script.Parent.Meshes.CinemaMarquee) :: MeshKit.ModelData,
 	CinemaDoors = require(script.Parent.Meshes.CinemaDoors) :: MeshKit.ModelData,
 	DecoWindow = require(script.Parent.Meshes.DecoWindow) :: MeshKit.ModelData,
+	-- the town hall at the east end (tools/sculpt/props_townhall.py, with the museum's columns,
+	-- urns and door leaves)
+	TownHallPorticoTop = require(script.Parent.Meshes.TownHallPorticoTop) :: MeshKit.ModelData,
+	ClockTower = require(script.Parent.Meshes.ClockTower) :: MeshKit.ModelData,
+	CivicDoorcase = require(script.Parent.Meshes.CivicDoorcase) :: MeshKit.ModelData,
+	ColumnPortico = require(script.Parent.Meshes.ColumnPortico) :: MeshKit.ModelData,
+	RoofUrn = require(script.Parent.Meshes.RoofUrn) :: MeshKit.ModelData,
+	GrandDoorLeaf = require(script.Parent.Meshes.GrandDoorLeaf) :: MeshKit.ModelData,
 	ShopDoor = require(script.Parent.Meshes.ShopDoor) :: MeshKit.ModelData,
 	WallSconce = require(script.Parent.Meshes.WallSconce) :: MeshKit.ModelData,
 }
@@ -150,7 +158,6 @@ local FAR_COLOURS = {
 local DARK_GLASS = Color3.fromRGB(40, 48, 70)
 local SHOP_GLOW = Color3.fromRGB(255, 228, 176)
 local STONE = Color3.fromRGB(226, 214, 190)
-local COPPER = Color3.fromRGB(96, 168, 146)
 
 -- Text on the front of a part. Big signs far away use fewer pixels per stud to save memory.
 local function lettering(
@@ -195,6 +202,7 @@ type Spec = {
 	lit: number?, -- chance that a window is lit
 	litColour: Color3?,
 	windowWidth: number?,
+	entrance: number?, -- x of a grand front door added by the caller: no ground-floor window there
 	tank: boolean?, -- a water tank on a flat roof (true, false, or nil for a random choice)
 	seed: number,
 }
@@ -315,6 +323,10 @@ local function building(parent: Instance, origin: CFrame, spec: Spec): Model
 		for col = 1, cols do
 			local x = -w / 2 + pitchX * (col - 0.5)
 			local isDoor = floor == 0 and doorX ~= nil and math.abs(x - doorX) < 0.1
+			local entrance = spec.entrance
+			if floor == 0 and entrance and math.abs(x - entrance) < 4 then
+				isDoor = true
+			end
 			if not isDoor then
 				local glow = if rng:NextNumber() < lit then spec.litColour or pick(rng, LIT) else nil
 				townWindow(m, at(x, yc, 0), ww, wh, trim, glow, rng:NextNumber() < 0.45)
@@ -569,60 +581,6 @@ local function billboard(
 	gui.LightInfluence = 0.25
 	-- a lipped frame, posts and kickers, a grated catwalk with a railing, gooseneck lamps
 	MeshKit.place(m, Meshes.BillboardRig, base)
-end
-
--- A lit clock face. `frame` is at the face's centre on the wall, facing out (-Z). The hands show
--- 12:36, the time the night lighting is set to.
-local function clockFace(parent: Instance, frame: CFrame, diameter: number)
-	cyl(
-		parent,
-		"ClockRim",
-		0.3,
-		diameter + 1.2,
-		frame * CFrame.new(0, 0, -0.15) * Build.ALONG_Z,
-		C.Brass,
-		METAL
-	)
-	cyl(
-		parent,
-		"ClockFace",
-		0.2,
-		diameter,
-		frame * CFrame.new(0, 0, -0.35) * Build.ALONG_Z,
-		Color3.fromRGB(255, 246, 222),
-		GLOW
-	)
-	for i = 0, 3 do
-		local a = math.rad(i * 90)
-		local r = diameter * 0.38
-		box(
-			parent,
-			"ClockMark",
-			Vector3.new(0.4, 1, 0.1),
-			frame * CFrame.new(-math.sin(a) * r, math.cos(a) * r, -0.5) * CFrame.Angles(0, 0, a),
-			C.Black,
-			TRIM
-		)
-	end
-	for _, hand in
-		{
-			{ angle = 18, length = diameter * 0.28, width = 0.5 },
-			{ angle = 216, length = diameter * 0.42, width = 0.32 },
-		}
-	do
-		box(
-			parent,
-			"ClockHand",
-			Vector3.new(hand.width, hand.length, 0.12),
-			frame
-				* CFrame.new(0, 0, -0.55)
-				* CFrame.Angles(0, 0, math.rad(hand.angle))
-				* CFrame.new(0, hand.length / 2 - 0.3, 0),
-			C.Black,
-			TRIM
-		)
-	end
-	cyl(parent, "ClockPin", 0.2, 0.7, frame * CFrame.new(0, 0, -0.65) * Build.ALONG_Z, C.Brass, METAL)
 end
 
 local function smoke(source: BasePart)
@@ -1130,57 +1088,35 @@ local function townHall(parent: Instance)
 		ground = "plain",
 		lit = 0.3,
 		windowWidth = 3.2,
+		entrance = 0,
 		tank = false,
 		seed = 301,
 	})
-	-- portico: steps, columns, the name and a pediment
+	-- portico: steps, sculpted columns, the entablature and pediment with urns on it
+	-- (tools/sculpt/props_townhall.py), and the front door under a fanlight
 	box(m, "PorticoFloor", Vector3.new(24, 1.5, 5), at(0, 0.75, -2.5), STONE, SOLID)
 	box(m, "Step", Vector3.new(24, 1, 1.2), at(0, 0.5, -5.6), shade(STONE, 0.95), SOLID)
 	box(m, "Step", Vector3.new(24, 0.5, 1.2), at(0, 0.25, -6.8), shade(STONE, 0.9), SOLID)
 	for _, x in { -9, -3, 3, 9 } do
-		post(m, "Column", 15, 1.8, at(x, 1.5, -3.6), trim, SOLID)
-		box(m, "Capital", Vector3.new(2.6, 0.6, 2.6), at(x, 16.8, -3.6), trim, TRIM)
+		MeshKit.place(m, Meshes.ColumnPortico, at(x, 1.5, -3.5), { scale = 15.6 / 18.8 })
 	end
-	box(m, "Entablature", Vector3.new(22, 2.2, 5.4), at(0, 18.2, -2.7), STONE, SOLID)
-	local plaque = box(m, "NamePlate", Vector3.new(16, 1.4, 0.1), at(0, 18.2, -5.45), STONE, TRIM)
-	lettering(plaque, "TOWN HALL", C.Navy, false, Enum.Font.GothamBlack)
+	local top = at(0, 17.1, 0)
+	MeshKit.place(m, Meshes.TownHallPorticoTop, top)
+	Exhibits.writeOn(m, Meshes.TownHallPorticoTop, "Frieze", top, "TOWN HALL", {
+		color = C.Navy,
+		font = Enum.Font.GothamBlack,
+	})
+	for _, anchor in { "Apex", "EaveL", "EaveR" } do
+		MeshKit.place(m, Meshes.RoofUrn, MeshKit.at(Meshes.TownHallPorticoTop, anchor, top), { scale = 0.7 })
+	end
+	MeshKit.place(m, Meshes.CivicDoorcase, at(0, 1.5, 0), { colors = { Frame = trim } })
+	local stretch = Vector3.new((6 / 2 - 0.1) / 7.9, 9 / 15, 0.4)
 	for _, side in { -1, 1 } do
-		wedge(
-			m,
-			"Pediment",
-			Vector3.new(5.4, 4, 11),
-			at(side * 5.5, 21.3, -2.7) * yaw(-side * 90),
-			STONE,
-			SOLID
-		)
+		MeshKit.place(m, Meshes.GrandDoorLeaf, at(side * 1.5, 6, -0.14), { stretch = stretch })
 	end
-	box(m, "Door", Vector3.new(6, 9, 0.3), at(0, 6, -0.15), C.WoodDark, TRIM)
-	cyl(m, "Fanlight", 0.2, 6, at(0, 10.5, -0.05) * Build.ALONG_Z, SHOP_GLOW, GLOW)
-	-- clock tower
-	local tz = d / 2 + 2
-	local base = h + 1.3
-	box(m, "TowerShaft", Vector3.new(12, 26, 12), at(0, base + 13, tz), STONE, SOLID)
-	box(m, "TowerBand", Vector3.new(13, 1, 13), at(0, base + 26.5, tz), trim, TRIM)
-	box(m, "Belfry", Vector3.new(10, 8, 10), at(0, base + 31, tz), STONE, SOLID)
-	for _, face in
-		{
-			at(0, base + 31, tz - 5.05),
-			at(5.05, base + 31, tz) * yaw(-90),
-			at(-5.05, base + 31, tz) * yaw(90),
-			at(0, base + 31, tz + 5.05) * yaw(180),
-		}
-	do
-		box(m, "BelfryOpening", Vector3.new(4, 5.4, 0.2), face, Color3.fromRGB(30, 30, 40), TRIM)
-	end
-	box(m, "BelfryCap", Vector3.new(11, 0.8, 11), at(0, base + 35.4, tz), trim, TRIM)
-	post(m, "Drum", 2, 8.4, at(0, base + 35.8, tz), STONE, TRIM)
-	ball(m, "Dome", 8.4, at(0, base + 37.8, tz), COPPER, TRIM)
-	post(m, "Lantern", 3, 1.8, at(0, base + 41.6, tz), COPPER, TRIM)
-	post(m, "Spire", 4.5, 0.35, at(0, base + 44.6, tz), C.Brass, METAL)
-	ball(m, "Finial", 1.1, at(0, base + 49.1, tz), C.Brass, METAL)
-	-- clocks on the street side and the north side (local +X is north)
-	clockFace(m, at(0, base + 18, tz - 6.02), 9)
-	clockFace(m, at(6.02, base + 18, tz) * yaw(-90), 9)
+	-- the clock tower on the roof: clocks on all four faces, a belfry, a copper dome and a
+	-- cheese weather vane
+	MeshKit.place(m, Meshes.ClockTower, at(0, h + 1.3, d / 2 + 2))
 end
 
 ---------------------------------------------------------------------------
