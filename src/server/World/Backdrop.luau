@@ -45,6 +45,11 @@ local Meshes = {
 	WaterTank = require(script.Parent.Meshes.WaterTank) :: MeshKit.ModelData,
 	AirConRoof = require(script.Parent.Meshes.AirConRoof) :: MeshKit.ModelData,
 	-- the shop row's kit (tools/sculpt/props_facade.py), for the town's own shops
+	-- the Roquefort cinema at the west end (tools/sculpt/props_cinema.py)
+	CinemaTower = require(script.Parent.Meshes.CinemaTower) :: MeshKit.ModelData,
+	CinemaMarquee = require(script.Parent.Meshes.CinemaMarquee) :: MeshKit.ModelData,
+	CinemaDoors = require(script.Parent.Meshes.CinemaDoors) :: MeshKit.ModelData,
+	DecoWindow = require(script.Parent.Meshes.DecoWindow) :: MeshKit.ModelData,
 	ShopDoor = require(script.Parent.Meshes.ShopDoor) :: MeshKit.ModelData,
 	WallSconce = require(script.Parent.Meshes.WallSconce) :: MeshKit.ModelData,
 }
@@ -1037,69 +1042,68 @@ local function cinema(parent: Instance)
 	local red = Color3.fromRGB(170, 36, 48)
 	box(m, "Body", Vector3.new(w, h + 1.5, d), at(0, (h - 1.5) / 2, d / 2), cream, SOLID)
 	box(m, "Coping", Vector3.new(w + 0.6, 0.8, d + 0.6), at(0, h + 0.4, d / 2), shade(cream, 0.85), SOLID)
-	-- the tall red middle bay with the name
-	box(m, "Tower", Vector3.new(14, h + 8 - 12.4, 3), at(0, (12.4 + h + 8) / 2, 0.5), red, SOLID)
-	box(m, "TowerCap", Vector3.new(15, 1, 4), at(0, h + 8.5, 0.5), C.Brass, METAL)
-	for _, x in { -6.6, 6.6 } do
-		box(m, "TowerTube", Vector3.new(0.4, h - 5, 0.4), at(x, (12.4 + h + 7.6) / 2, -1.1), C.Cheese, GLOW)
-	end
-	local name =
-		box(m, "NameSign", Vector3.new(12, 4.2, 0.4), at(0, h + 2.4, -1.2), Color3.fromRGB(40, 30, 40), TRIM)
+	cyl(m, "RoofLine", w + 0.6, 0.35, at(0, h + 0.15, -0.45), C.Cheese, GLOW)
+	-- the stepped red tower with neon tubes, the name board and a star (tools/sculpt/props_cinema.py)
+	local tower = at(0, 12.4, 0)
+	MeshKit.place(m, Meshes.CinemaTower, tower)
+	local size = MeshKit.anchorSize(Meshes.CinemaTower, "Name")
+	local name = box(
+		m,
+		"NameSign",
+		Vector3.new(size[1], size[2], 0.02),
+		MeshKit.at(Meshes.CinemaTower, "Name", tower),
+		C.White,
+		LAMP
+	)
 	lettering(name, "ROQUEFORT", C.Cheese, true, Enum.Font.GothamBlack)
-	-- a stepped top with a glowing star, and a gold line along the roof edge
-	box(m, "TowerStep", Vector3.new(9, 3, 2.4), at(0, h + 10.5, 0.5), red, SOLID)
-	box(m, "TowerStepCap", Vector3.new(9.8, 0.6, 3), at(0, h + 12.2, 0.5), C.Brass, METAL)
-	ball(m, "Star", 2.4, at(0, h + 13.8, 0.5), C.Cheese, GLOW)
-	box(m, "RoofLine", Vector3.new(w + 0.6, 0.35, 0.35), at(0, h + 0.15, -0.45), C.Cheese, GLOW)
-	-- marquee
-	box(m, "Marquee", Vector3.new(30, 3.4, 7), at(0, 10.7, -3.5), Color3.fromRGB(40, 40, 54), TRIM)
-	local glow = box(m, "MarqueeGlow", Vector3.new(29, 0.2, 6.4), at(0, 8.95, -3.6), SHOP_GLOW, GLOW)
-	Build.pointLight(glow, SHOP_GLOW, 24, 1.4)
-	local board = box(m, "MarqueeBoard", Vector3.new(28, 2.4, 0.2), at(0, 10.7, -7.1), C.White, TRIM)
+	-- the marquee over the doors, with bulbs round its letter board and lights underneath
+	local marquee = at(0, 9, 0)
+	MeshKit.place(m, Meshes.CinemaMarquee, marquee)
+	size = MeshKit.anchorSize(Meshes.CinemaMarquee, "Board")
+	local board = box(
+		m,
+		"MarqueeBoard",
+		Vector3.new(size[1], size[2], 0.02),
+		MeshKit.at(Meshes.CinemaMarquee, "Board", marquee),
+		C.White,
+		LAMP
+	)
 	lettering(board, "THE BIG MELT ★ SAY CHEESE 3", C.RedDark, true, Enum.Font.GothamBlack)
-	for _, y in { 9.15, 12.25 } do
-		box(m, "MarqueeTube", Vector3.new(30.2, 0.3, 0.3), at(0, y, -7.15), C.Cheese, GLOW)
-	end
-	for i = 0, 13 do -- a row of bulbs under the front edge
-		ball(m, "Bulb", 0.45, at(-14.3 + i * 2.2, 8.75, -7.05), C.WarmLight, GLOW)
-	end
-	-- doors and poster cases
-	box(m, "Doors", Vector3.new(16, 7, 0.2), at(0, 3.5, -0.05), SHOP_GLOW, GLOW)
-	for i = -2, 2 do
-		box(m, "DoorMullion", Vector3.new(0.3, 7.1, 0.3), at(i * 4, 3.55, -0.15), C.Brass, METAL)
-	end
+	local glow = box(m, "MarqueeLight", Vector3.new(0.4, 0.4, 0.4), at(0, 8.2, -3.6), C.White, LAMP)
+	Build.pointLight(glow, SHOP_GLOW, 24, 1.4)
+	-- the lobby doors, and a poster case either side
+	MeshKit.place(m, Meshes.CinemaDoors, origin, { colors = { Frame = red } })
 	for _, spec in
 		{
 			{ x = -15, text = "COMING SOON\nRISE OF THE\nMOZZARELLA" },
 			{ x = 15, text = "LATE SHOW\nTHE CURDLING" },
 		}
 	do
-		local case = box(
+		Props.poster(
 			m,
-			"PosterCase",
-			Vector3.new(4, 5.6, 0.3),
-			at(spec.x, 4.6, -0.12),
+			at(spec.x, 4.6, 0),
+			Vector2.new(4, 5.6),
+			spec.text,
 			Color3.fromRGB(60, 40, 70),
-			TRIM
+			C.Cheese
 		)
-		lettering(case, spec.text, C.Cheese, true)
 	end
-	-- tall windows either side of the tower, a few with someone still working late
+	-- tall deco windows either side of the tower, a few with someone still working late
 	local rng = Random.new(77)
 	for _, side in { -1, 1 } do
 		for i = 0, 2 do
 			local x = side * (10.5 + i * 4.5)
 			local lit = rng:NextNumber() < 0.35
+			local spot = at(x, 18, 0)
 			box(
 				m,
 				"TallWindow",
-				Vector3.new(2.4, 7, 0.12),
-				at(x, 18, -0.04),
+				Vector3.new(2.38, 6.98, 0.06),
+				spot * CFrame.new(0, 0, -0.01),
 				if lit then pick(rng, LIT) else DARK_GLASS,
 				if lit then GLOW else TRIM
 			)
-			box(m, "WindowHead", Vector3.new(3, 0.5, 0.4), at(x, 21.75, -0.2), red, TRIM)
-			box(m, "Sill", Vector3.new(3, 0.3, 0.5), at(x, 14.35, -0.25), red, TRIM)
+			MeshKit.place(m, Meshes.DecoWindow, spot, { colors = { Frame = red }, shadows = false })
 		end
 	end
 end
