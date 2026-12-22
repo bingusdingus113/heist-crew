@@ -15,6 +15,8 @@ local Props = require(script.Parent.Props)
 local Meshes = {
 	Hatchback = require(script.Parent.Meshes.Hatchback) :: MeshKit.ModelData,
 	CatwalkStair = require(script.Parent.Meshes.CatwalkStair) :: MeshKit.ModelData,
+	PorticoTop = require(script.Parent.Meshes.PorticoTop) :: MeshKit.ModelData,
+	Uplight = require(script.Parent.Meshes.Uplight) :: MeshKit.ModelData,
 	FenceBoards = require(script.Parent.Meshes.FenceBoards) :: MeshKit.ModelData,
 	FencePost = require(script.Parent.Meshes.FencePost) :: MeshKit.ModelData,
 	RailingPier = require(script.Parent.Meshes.RailingPier) :: MeshKit.ModelData,
@@ -616,34 +618,14 @@ local function portico(parent: Instance)
 		Exhibits.column(m, CFrame.new(cx + i * 6.4, podium, front - 2), colTop - podium)
 	end
 	local entTop = colTop + 2.6
-	local frieze = box(
+	-- invisible stand-ins: the entablature and the pediment
+	box(
 		m,
 		"Entablature",
-		Vector3.new(x1 - x0, entTop - colTop, front - face),
-		CFrame.new(cx, (colTop + entTop) / 2, (face + front) / 2),
+		Vector3.new(x1 - x0, entTop + 0.5 - colTop, front - face),
+		CFrame.new(cx, (colTop + entTop + 0.5) / 2, (face + front) / 2),
 		STONE,
-		{ Material = Enum.Material.Limestone }
-	)
-	Build.text(frieze, Enum.NormalId.Back, "THE BIG CHEESE MUSEUM", {
-		color = Color3.fromRGB(120, 90, 50),
-		font = Enum.Font.Merriweather,
-		pixelsPerStud = 30,
-	})
-	box(
-		m,
-		"EntablatureTrim",
-		Vector3.new(x1 - x0 + 1, 0.5, front - face + 1),
-		CFrame.new(cx, entTop + 0.25, (face + front + 1) / 2 - 0.5),
-		STONE_DARK,
-		DECOR
-	)
-	box(
-		m,
-		"Architrave",
-		Vector3.new(x1 - x0 + 0.4, 0.6, front - face + 0.4),
-		CFrame.new(cx, colTop + 0.25, (face + front) / 2),
-		STONE_DARK,
-		DECOR
+		HIDDEN
 	)
 	local rise = 7
 	local half = (x1 - x0) / 2
@@ -655,31 +637,35 @@ local function portico(parent: Instance)
 			Vector3.new(depth, rise, half),
 			CFrame.new(cx + side * half / 2, entTop + 0.5 + rise / 2, (face + front) / 2) * yaw(-90 * side),
 			STONE,
-			{ Material = Enum.Material.Limestone }
+			HIDDEN
 		)
-		-- raking cornice along each sloping edge
-		local length = math.sqrt(half * half + rise * rise)
-		local angle = math.atan2(rise, half)
-		box(
-			m,
-			"RakingCornice",
-			Vector3.new(length + 0.6, 0.6, depth + 1.2),
-			CFrame.new(cx + side * half / 2, entTop + 0.5 + rise / 2 + 0.25, (face + front) / 2 + 0.1)
-				* CFrame.Angles(0, 0, -side * angle),
-			STONE_DARK
-		)
+	end
+	-- the sculpted entablature, coffered porch ceiling, pediment and lead roof
+	local top = CFrame.new(cx, colTop, face) * FACE_SOUTH
+	MeshKit.place(m, Meshes.PorticoTop, top)
+	Exhibits.writeOn(m, Meshes.PorticoTop, "Frieze", top, "THE BIG CHEESE MUSEUM", {
+		color = Color3.fromRGB(120, 90, 50),
+		font = Enum.Font.Merriweather,
+		pixelsPerStud = 30,
+	})
+	for _, anchor in { "Apex", "EaveL", "EaveR" } do
+		MeshKit.place(m, Meshes.RoofUrn, MeshKit.at(Meshes.PorticoTop, anchor, top))
 	end
 	-- a big cheese wedge in the pediment
 	MeshKit.place(m, Meshes.PedimentCheese, CFrame.new(cx, entTop + 1.2, front + 0.2) * yaw(-90))
-	-- uplights at the column bases
+	-- uplights at the column bases, washing the columns
 	for i = -2.5, 2.5, 1 do
 		local base = CFrame.new(cx + i * 6.4, podium, front + 0.6)
-		local lamp =
-			box(m, "Uplight", Vector3.new(0.8, 0.3, 0.8), base * CFrame.new(0, 0.15, 0), C.WarmLight, {
-				decor = true,
-				Material = Enum.Material.Neon,
-			})
-		local light = Build.spotLight(lamp, Enum.NormalId.Top, Color3.fromRGB(255, 220, 170), 24, 40, 1.6)
+		MeshKit.place(m, Meshes.Uplight, base, { shadows = false })
+		local lamp = box(
+			m,
+			"Uplight",
+			Vector3.new(0.4, 0.4, 0.1),
+			MeshKit.at(Meshes.Uplight, "Lens", base),
+			C.WarmLight,
+			{ decor = true, Transparency = 1, CastShadow = false }
+		)
+		local light = Build.spotLight(lamp, Enum.NormalId.Front, Color3.fromRGB(255, 220, 170), 24, 40, 1.6)
 		light.Shadows = false
 	end
 	return m

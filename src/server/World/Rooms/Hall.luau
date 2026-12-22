@@ -14,11 +14,15 @@ local Props = require(World.Props)
 -- the sculpted furniture (tools/sculpt/props_gallery.py, props_shop.py)
 local Meshes = {
 	InfoDesk = require(World.Meshes.InfoDesk) :: MeshKit.ModelData,
+	FireExitLeafL = require(World.Meshes.FireExitLeafL) :: MeshKit.ModelData,
+	FireExitLeafR = require(World.Meshes.FireExitLeafR) :: MeshKit.ModelData,
 	WetFloorSign = require(World.Meshes.WetFloorSign) :: MeshKit.ModelData,
 	MopBucket = require(World.Meshes.MopBucket) :: MeshKit.ModelData,
 	ServiceBell = require(World.Meshes.ServiceBell) :: MeshKit.ModelData,
 	-- the cellar hatch (tools/sculpt/props_security.py)
 	CellarLadder = require(World.Meshes.CellarLadder) :: MeshKit.ModelData,
+	HallLantern = require(World.Meshes.HallLantern) :: MeshKit.ModelData,
+	HallLanternGlass = require(World.Meshes.HallLanternGlass) :: MeshKit.ModelData,
 	HatchLid = require(World.Meshes.HatchLid) :: MeshKit.ModelData,
 	HatchRailing = require(World.Meshes.HatchRailing) :: MeshKit.ModelData,
 	HatchRim = require(World.Meshes.HatchRim) :: MeshKit.ModelData,
@@ -160,11 +164,8 @@ local function skylight(parent: Instance)
 	local w = sky.x1 - sky.x0
 	local midX, midZ = (sky.x0 + sky.x1) / 2, (sky.z0 + sky.z1) / 2
 	local half = (sky.z1 - sky.z0) / 2
-	local frame = Color3.fromRGB(232, 234, 238)
-	local glass = Color3.fromRGB(170, 210, 235)
-	local glassProps = { Material = Enum.Material.Glass, Transparency = 0.62, CastShadow = false }
 
-	-- curb around the opening, lined inside so the edge looks finished from below
+	-- invisible stand-ins: the curb round the opening, the two glass slopes, the ridge, the gables
 	for _, z in { sky.z0, sky.z1 } do
 		local out = if z == sky.z0 then -1 else 1
 		box(
@@ -172,15 +173,8 @@ local function skylight(parent: Instance)
 			"Curb",
 			Vector3.new(w + 2, curbTop - TOP - 0.15, 1),
 			CFrame.new(midX, (TOP + 0.15 + curbTop) / 2, z + out * 0.5),
-			C.Charcoal
-		)
-		box(
-			m,
-			"Lining",
-			Vector3.new(w, curbTop - TOP, 0.1),
-			CFrame.new(midX, (TOP + curbTop) / 2, z - out * 0.05),
-			frame,
-			DECOR
+			C.Charcoal,
+			HIDDEN
 		)
 	end
 	for _, x in { sky.x0, sky.x1 } do
@@ -190,53 +184,24 @@ local function skylight(parent: Instance)
 			"Curb",
 			Vector3.new(1, curbTop - TOP - 0.15, sky.z1 - sky.z0),
 			CFrame.new(x + out * 0.5, (TOP + 0.15 + curbTop) / 2, midZ),
-			C.Charcoal
-		)
-		box(
-			m,
-			"Lining",
-			Vector3.new(0.1, curbTop - TOP, sky.z1 - sky.z0),
-			CFrame.new(x - out * 0.05, (TOP + curbTop) / 2, midZ),
-			frame,
-			DECOR
+			C.Charcoal,
+			HIDDEN
 		)
 	end
-
-	-- two sloping glass faces meeting at a ridge
 	local slope = math.sqrt(half * half + rise * rise)
 	local angle = math.atan2(rise, half)
 	for _, side in { -1, 1 } do
 		local tilt = CFrame.new(midX, curbTop + rise / 2, midZ + side * half / 2)
 			* CFrame.Angles(side * angle, 0, 0)
-		box(m, "Glass", Vector3.new(w, 0.2, slope), tilt, glass, glassProps)
-		for i = 0, w / 8 do
-			box(
-				m,
-				"Mullion",
-				Vector3.new(0.35, 0.35, slope + 0.2),
-				tilt * CFrame.new(-w / 2 + i * 8, 0.15, 0),
-				frame,
-				DECOR
-			)
-		end
-		box(m, "Purlin", Vector3.new(w, 0.3, 0.3), tilt * CFrame.new(0, 0.15, 0), frame, DECOR)
-		box(
-			m,
-			"Eave",
-			Vector3.new(w + 0.6, 0.5, 0.5),
-			CFrame.new(midX, curbTop + 0.1, midZ + side * half),
-			frame,
-			DECOR
-		)
+		box(m, "Glass", Vector3.new(w, 0.2, slope), tilt, C.White, HIDDEN)
 	end
-	box(m, "Ridge", Vector3.new(w + 0.8, 0.6, 0.6), CFrame.new(midX, curbTop + rise + 0.1, midZ), frame)
 	box(
 		m,
-		"RidgeCap",
-		Vector3.new(w + 1.2, 0.2, 1),
-		CFrame.new(midX, curbTop + rise + 0.45, midZ),
-		C.Charcoal,
-		DECOR
+		"Ridge",
+		Vector3.new(w + 0.8, 0.6, 0.6),
+		CFrame.new(midX, curbTop + rise + 0.1, midZ),
+		C.White,
+		HIDDEN
 	)
 	for _, x in { sky.x0, sky.x1 } do
 		wedge(
@@ -244,26 +209,23 @@ local function skylight(parent: Instance)
 			"Gable",
 			Vector3.new(0.2, rise, half),
 			CFrame.new(x, curbTop + rise / 2, midZ - half / 2),
-			glass,
-			glassProps
+			C.White,
+			HIDDEN
 		)
 		wedge(
 			m,
 			"Gable",
 			Vector3.new(0.2, rise, half),
 			CFrame.new(x, curbTop + rise / 2, midZ + half / 2) * FACE_SOUTH,
-			glass,
-			glassProps
-		)
-		box(
-			m,
-			"GablePost",
-			Vector3.new(0.35, rise, 0.35),
-			CFrame.new(x, curbTop + rise / 2, midZ),
-			frame,
-			DECOR
+			C.White,
+			HIDDEN
 		)
 	end
+	-- the sculpted lantern: iron frame and trusses, and its glass, which casts no shadow so the
+	-- moonlight falls through onto the exhibits
+	local origin = CFrame.new(midX, curbTop, midZ)
+	MeshKit.place(m, Meshes.HallLantern, origin)
+	MeshKit.place(m, Meshes.HallLanternGlass, origin, { shadows = false })
 	return m
 end
 
@@ -588,23 +550,14 @@ local function walls(parent: Instance)
 			"EscapeLeaf",
 			Vector3.new(0.3, escape.height - 0.2, leafWidth),
 			leaf,
-			Color3.fromRGB(176, 52, 46)
+			Color3.fromRGB(176, 52, 46),
+			HIDDEN
 		)
-		box(
+		-- the sculpted leaf is drawn shut (push face -Z, hinges on its outer edge) and swung open
+		MeshKit.place(
 			m,
-			"PushBar",
-			Vector3.new(0.25, 0.3, leafWidth - 1.4),
-			leaf * CFrame.new(-side * 0.28, -0.6, 0),
-			C.Chrome,
-			DECOR
-		)
-		box(
-			m,
-			"Kickplate",
-			Vector3.new(0.34, 1, leafWidth - 0.2),
-			leaf * CFrame.new(0, -(escape.height - 0.2) / 2 + 0.55, 0),
-			C.Steel,
-			DECOR
+			if side < 0 then Meshes.FireExitLeafL else Meshes.FireExitLeafR,
+			leaf * yaw(if side < 0 then -90 else 90)
 		)
 	end
 	Props.wallSign(

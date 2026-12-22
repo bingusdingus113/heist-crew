@@ -15,6 +15,7 @@ local Meshes = {
 	AncientBrie = require(World.Meshes.AncientBrie) :: MeshKit.ModelData,
 	CageLamp = require(World.Meshes.CageLamp) :: MeshKit.ModelData,
 	ClimbWall = require(World.Meshes.ClimbWall) :: MeshKit.ModelData,
+	StinkySkylight = require(World.Meshes.StinkySkylight) :: MeshKit.ModelData,
 	Epoisses = require(World.Meshes.Epoisses) :: MeshKit.ModelData,
 	GasMaskBoard = require(World.Meshes.GasMaskBoard) :: MeshKit.ModelData,
 	GooPuddleA = require(World.Meshes.GooPuddleA) :: MeshKit.ModelData,
@@ -29,7 +30,7 @@ local Meshes = {
 }
 
 local C = Build.Palette
-local box, post = Build.box, Build.post
+local box = Build.box
 local DECOR = { decor = true }
 -- invisible stand-ins that give a sculpted model its collisions
 local HIDDEN = { Transparency = 1, CastShadow = false, CanQuery = false, CanTouch = false }
@@ -291,13 +292,14 @@ local function skylight(parent: Instance)
 	local curbTop = roofTop + 0.9
 	local cx, cz = (sky.x0 + sky.x1) / 2, (sky.z0 + sky.z1) / 2
 	local w, d = sky.x1 - sky.x0, sky.z1 - sky.z0
-	local curb = Color3.fromRGB(96, 100, 108)
+	-- invisible stand-ins: the curb on three sides, the grating, the propped-open lid
 	box(
 		m,
 		"Curb",
 		Vector3.new(w + 2, curbTop - TOP - 0.15, 1),
 		CFrame.new(cx, (TOP + 0.15 + curbTop) / 2, sky.z1 + 0.45),
-		curb
+		C.Charcoal,
+		HIDDEN
 	)
 	for _, x in { sky.x0 - 0.45, sky.x1 + 0.45 } do
 		box(
@@ -305,7 +307,8 @@ local function skylight(parent: Instance)
 			"Curb",
 			Vector3.new(1, curbTop - TOP - 0.15, d + 0.5),
 			CFrame.new(x, (TOP + 0.15 + curbTop) / 2, cz - 0.25),
-			curb
+			C.Charcoal,
+			HIDDEN
 		)
 	end
 	-- grating over the south part of the opening; the climber comes up along the north edge
@@ -316,60 +319,14 @@ local function skylight(parent: Instance)
 		Vector3.new(w, 0.2, sky.z1 - gz0),
 		CFrame.new(cx, roofTop - 0.1, (gz0 + sky.z1) / 2),
 		C.Steel,
-		{
-			Material = Enum.Material.DiamondPlate,
-			Transparency = 0.35,
-			CastShadow = false,
-		}
+		HIDDEN
 	)
-	for x = sky.x0 + 1, sky.x1 - 1, 1 do
-		box(
-			m,
-			"GrateBar",
-			Vector3.new(0.12, 0.3, sky.z1 - gz0 - 0.1),
-			CFrame.new(x, roofTop - 0.18, (gz0 + sky.z1) / 2),
-			C.Charcoal,
-			DECOR
-		)
-	end
-	box(m, "GrateEdge", Vector3.new(w, 0.4, 0.3), CFrame.new(cx, roofTop - 0.16, gz0), C.Stripe, DECOR)
 	-- the glass lid, hinged along its south edge and flipped open past upright, so it rests open
 	-- and leaves the climber's side (north) clear
 	local hinge = CFrame.new(cx, curbTop, sky.z1 + 0.15)
 	local lid = hinge * CFrame.Angles(math.rad(104), 0, 0) * CFrame.new(0, 0.1, -d / 2)
-	box(m, "LidGlass", Vector3.new(w, 0.15, d), lid, Color3.fromRGB(170, 210, 235), {
-		Material = Enum.Material.Glass,
-		Transparency = 0.55,
-		CastShadow = false,
-	})
-	for _, z in { -d / 2, 0, d / 2 } do
-		box(m, "LidFrame", Vector3.new(w, 0.3, 0.3), lid * CFrame.new(0, 0, z), C.White, DECOR)
-	end
-	for _, x in { -w / 2, 0, w / 2 } do
-		box(m, "LidFrame", Vector3.new(0.3, 0.3, d), lid * CFrame.new(x, 0, 0), C.White, DECOR)
-	end
-	for _, x in { -w / 2 + 1, w / 2 - 1 } do
-		post(
-			m,
-			"Hinge",
-			0.6,
-			0.35,
-			hinge * CFrame.new(x - 0.3, 0, 0) * CFrame.Angles(0, 0, math.rad(-90)),
-			C.Steel,
-			DECOR
-		)
-		-- stay arm that stops the lid from falling flat onto the roof
-		local from = Vector3.new(cx + x, curbTop, sky.z1 + 0.6)
-		local to = (lid * CFrame.new(x, 0, d / 4)).Position
-		box(
-			m,
-			"Stay",
-			Vector3.new(0.15, 0.15, (to - from).Magnitude),
-			CFrame.lookAt((from + to) / 2, to),
-			C.Steel,
-			DECOR
-		)
-	end
+	box(m, "Lid", Vector3.new(w, 0.3, d), lid, C.White, HIDDEN)
+	MeshKit.place(m, Meshes.StinkySkylight, CFrame.new(cx, roofTop, cz))
 	return m
 end
 

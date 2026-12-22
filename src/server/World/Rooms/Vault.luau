@@ -13,10 +13,13 @@ local Props = require(World.Props)
 -- the sculpted vault (tools/sculpt/props_vault.py)
 local Meshes = {
 	GrandGouda = require(World.Meshes.GrandGouda) :: MeshKit.ModelData,
+	LiftedPane = require(World.Meshes.LiftedPane) :: MeshKit.ModelData,
+	VaultSkylight = require(World.Meshes.VaultSkylight) :: MeshKit.ModelData,
 	GoudaPlinth = require(World.Meshes.GoudaPlinth) :: MeshKit.ModelData,
 	GoudaPlacard = require(World.Meshes.GoudaPlacard) :: MeshKit.ModelData,
 	LaserPost = require(World.Meshes.LaserPost) :: MeshKit.ModelData,
 	VaultDoor = require(World.Meshes.VaultDoor) :: MeshKit.ModelData,
+	VaultFrame = require(World.Meshes.VaultFrame) :: MeshKit.ModelData,
 	GoldStack = require(World.Meshes.GoldStack) :: MeshKit.ModelData,
 	CashTable = require(World.Meshes.CashTable) :: MeshKit.ModelData,
 	AlarmBeacon = require(World.Meshes.AlarmBeacon) :: MeshKit.ModelData,
@@ -43,7 +46,7 @@ local DEPOSIT_COLUMNS: { MeshKit.ModelData } = {
 local HIDDEN = { Transparency = 1, CastShadow = false, CanQuery = false, CanTouch = false }
 
 local C = Build.Palette
-local box, cyl, ball, post = Build.box, Build.cylinder, Build.ball, Build.post
+local box, cyl, post = Build.box, Build.cylinder, Build.post
 local ALONG_Z = Build.ALONG_Z
 local DECOR = { decor = true }
 local F = Layout.FLOOR
@@ -217,7 +220,8 @@ local function vaultDoor(parent: Instance)
 		color = C.Black,
 		font = Enum.Font.Merriweather,
 	})
-	-- heavy steel frame lining the doorway on the vault side
+	-- the riveted steel portal round the doorway on the vault side, its lining through the wall
+	-- and the diamond-plate sill; the jambs stay solid
 	local wallFace = door.z - Layout.THICK / 2 -- -70
 	for _, side in { -1, 1 } do
 		box(
@@ -225,37 +229,11 @@ local function vaultDoor(parent: Instance)
 			"Frame",
 			Vector3.new(1.4, door.height, 0.8),
 			CFrame.new(door.x + side * (door.width / 2 + 0.65), F + door.height / 2, wallFace - 0.4),
-			STEEL_DARK
+			STEEL_DARK,
+			HIDDEN
 		)
 	end
-	box(
-		m,
-		"FrameTop",
-		Vector3.new(door.width + 2.8, 1.4, 0.8),
-		CFrame.new(door.x, F + door.height + 0.65, wallFace - 0.4),
-		STEEL_DARK,
-		DECOR
-	)
-	for i = 0, 7 do
-		for _, side in { -1, 1 } do
-			ball(
-				m,
-				"Rivet",
-				0.3,
-				CFrame.new(door.x + side * (door.width / 2 + 0.7), F + 0.8 + i * 1.5, wallFace - 0.85),
-				C.Chrome,
-				DECOR
-			)
-		end
-	end
-	box(
-		m,
-		"Threshold",
-		Vector3.new(door.width, 0.12, Layout.THICK),
-		CFrame.new(door.x, F + 0.04, door.z),
-		C.Stripe,
-		{ decor = true, Material = Enum.Material.DiamondPlate }
-	)
+	MeshKit.place(m, Meshes.VaultFrame, CFrame.new(door.x, F, wallFace))
 	return m
 end
 
@@ -419,14 +397,16 @@ local function skylight(parent: Instance)
 	local curbTop = roofTop + 1
 	local cx, cz = (sky.x0 + sky.x1) / 2, (sky.z0 + sky.z1) / 2
 	local w, d = sky.x1 - sky.x0, sky.z1 - sky.z0
-	-- curbs reach 0.05 into the opening so the roof's cut edge stays hidden behind them
+	-- invisible stand-ins: the curb (reaching 0.05 into the opening so the roof's cut edge stays
+	-- hidden) and the two panes still in place; the middle one has been lifted out
 	for _, z in { sky.z0 - 0.45, sky.z1 + 0.45 } do
 		box(
 			m,
 			"Curb",
 			Vector3.new(w + 2, curbTop - top - 0.15, 1),
 			CFrame.new(cx, (top + 0.15 + curbTop) / 2, z),
-			STEEL_DARK
+			STEEL_DARK,
+			HIDDEN
 		)
 	end
 	for _, x in { sky.x0 - 0.45, sky.x1 + 0.45 } do
@@ -435,63 +415,18 @@ local function skylight(parent: Instance)
 			"Curb",
 			Vector3.new(1, curbTop - top - 0.15, d + 0.1),
 			CFrame.new(x, (top + 0.15 + curbTop) / 2, cz),
-			STEEL_DARK
+			STEEL_DARK,
+			HIDDEN
 		)
 	end
-	-- three panes; the middle one has been lifted out and leans on the curb
 	local paneW = w / 3
-	for i = 0, 2 do
+	for _, i in { 0, 2 } do
 		local x = sky.x0 + paneW / 2 + i * paneW
-		if i ~= 1 then
-			box(
-				m,
-				"Pane",
-				Vector3.new(paneW - 0.2, 0.15, d),
-				CFrame.new(x, curbTop, cz),
-				Color3.fromRGB(170, 210, 235),
-				{
-					Material = Enum.Material.Glass,
-					Transparency = 0.55,
-					CastShadow = false,
-				}
-			)
-		end
-		box(
-			m,
-			"Mullion",
-			Vector3.new(0.3, 0.3, d),
-			CFrame.new(sky.x0 + i * paneW, curbTop + 0.1, cz),
-			C.White,
-			DECOR
-		)
+		box(m, "Pane", Vector3.new(paneW, 0.3, d), CFrame.new(x, curbTop + 0.15, cz), C.White, HIDDEN)
 	end
-	box(m, "Mullion", Vector3.new(0.3, 0.3, d), CFrame.new(sky.x1, curbTop + 0.1, cz), C.White, DECOR)
-	box(
-		m,
-		"LiftedPane",
-		Vector3.new(paneW - 0.2, 0.15, d),
-		CFrame.new(cx, curbTop + 1.2, sky.z1 + 2.6) * CFrame.Angles(math.rad(-70), 0, 0),
-		Color3.fromRGB(170, 210, 235),
-		{ decor = true, Material = Enum.Material.Glass, Transparency = 0.55, CastShadow = false }
-	)
-	-- a suction cup tool left on the lifted pane, and a rope tied to the frame
-	post(m, "SuctionCup", 0.3, 1.2, CFrame.new(cx, curbTop + 1.4, sky.z1 + 2.2), C.Red, DECOR)
-	box(
-		m,
-		"Rope",
-		Vector3.new(0.2, 7, 0.2),
-		CFrame.new(cx - 1.6, curbTop - 3.4, sky.z0 + 0.4),
-		Color3.fromRGB(196, 170, 120),
-		DECOR
-	)
-	box(
-		m,
-		"RopeKnot",
-		Vector3.new(0.5, 0.5, 0.5),
-		CFrame.new(cx - 1.6, curbTop + 0.2, sky.z0 + 0.4),
-		Color3.fromRGB(196, 170, 120),
-		DECOR
-	)
+	-- the glazing with a climbing rope tied on, and the lifted-out pane laid on the roof
+	MeshKit.place(m, Meshes.VaultSkylight, CFrame.new(cx, roofTop, cz))
+	MeshKit.place(m, Meshes.LiftedPane, CFrame.new(sky.x0 - 3.6, roofTop, cz) * yaw(6))
 	return m
 end
 

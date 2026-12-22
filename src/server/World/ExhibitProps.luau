@@ -13,6 +13,10 @@ local Meshes = {
 	BannerGouda = require(script.Parent.Meshes.BannerGouda) :: MeshKit.ModelData,
 	BannerHall = require(script.Parent.Meshes.BannerHall) :: MeshKit.ModelData,
 	BannerWelcome = require(script.Parent.Meshes.BannerWelcome) :: MeshKit.ModelData,
+	DoorChain = require(script.Parent.Meshes.DoorChain) :: MeshKit.ModelData,
+	DoorPull = require(script.Parent.Meshes.DoorPull) :: MeshKit.ModelData,
+	GrandDoorLeaf = require(script.Parent.Meshes.GrandDoorLeaf) :: MeshKit.ModelData,
+	TapedNotice = require(script.Parent.Meshes.TapedNotice) :: MeshKit.ModelData,
 	SafetyRailBay = require(script.Parent.Meshes.SafetyRailBay) :: MeshKit.ModelData,
 	SafetyRailPost = require(script.Parent.Meshes.SafetyRailPost) :: MeshKit.ModelData,
 	ColumnPortico = require(script.Parent.Meshes.ColumnPortico) :: MeshKit.ModelData,
@@ -476,52 +480,24 @@ function Exhibits.closedDoors(
 	sign: string?
 ): Model
 	local m = Build.model(parent, "ClosedDoors")
+	-- two panelled leaves (solid stand-ins under the sculpted ones), long brass pulls, and a chain
+	-- wrapped round the pulls and padlocked
+	local stretch = Vector3.new((width / 2 - 0.1) / 7.9, height / 15, 1)
 	for _, side in { -1, 1 } do
 		local leaf = at(base, side * width / 4, height / 2, 0.2)
-		box(
-			m,
-			"Leaf",
-			Vector3.new(width / 2 - 0.1, height, 0.6),
-			leaf,
-			C.WoodDark,
-			{ Material = Enum.Material.Wood }
-		)
-		for _, y in { -height / 4, height / 4 } do
-			box(
-				m,
-				"Panel",
-				Vector3.new(width / 2 - 1.6, height / 2 - 2, 0.1),
-				leaf * CFrame.new(0, y, -0.32),
-				C.Wood,
-				DECOR
-			)
-		end
-		box(
-			m,
-			"Handle",
-			Vector3.new(0.3, 2.2, 0.3),
-			leaf * CFrame.new(-side * (width / 4 - 0.8), -0.5, -0.45),
-			GOLD,
-			DECOR
-		)
+		box(m, "Leaf", Vector3.new(width / 2 - 0.1, height, 0.6), leaf, C.WoodDark, HIDDEN)
+		MeshKit.place(m, Meshes.GrandDoorLeaf, leaf, { stretch = stretch })
+		MeshKit.place(m, Meshes.DoorPull, at(base, side * 0.8, height / 2 - 0.5, -0.1), { shadows = false })
 	end
-	-- chain and padlock across the handles
-	for i = -3, 3 do
-		cyl(
-			m,
-			"ChainLink",
-			0.5,
-			0.35,
-			at(base, i * 0.42, height / 2 - 0.5 + math.abs(i) * 0.08, -0.55),
-			C.Steel,
-			DECOR
-		)
-	end
-	box(m, "Padlock", Vector3.new(0.8, 1, 0.4), at(base, 0, height / 2 - 1.2, -0.65), GOLD, DECOR)
+	MeshKit.place(m, Meshes.DoorChain, at(base, 0, height / 2 - 0.5, -0.5), { shadows = false })
 	if sign then
-		local card =
-			box(m, "Sign", Vector3.new(4, 2, 0.06), at(base, 0, height / 2 + 2.2, -0.55), C.White, DECOR)
-		Build.text(card, Enum.NormalId.Front, sign, { color = C.RedDark, font = Enum.Font.PermanentMarker })
+		-- a card taped across both leaves, clear of the panel mouldings
+		local card = at(base, 0, height / 2 + 2.2, -0.27)
+		MeshKit.place(m, Meshes.TapedNotice, card, { shadows = false })
+		Exhibits.writeOn(m, Meshes.TapedNotice, "Text", card, sign, {
+			color = C.RedDark,
+			font = Enum.Font.PermanentMarker,
+		})
 	end
 	return m
 end
