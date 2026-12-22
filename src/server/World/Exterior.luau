@@ -43,6 +43,9 @@ local Meshes = {
 	Planter14 = require(script.Parent.Meshes.Planter14) :: MeshKit.ModelData,
 	Planter18 = require(script.Parent.Meshes.Planter18) :: MeshKit.ModelData,
 	PedimentCheese = require(script.Parent.Meshes.PedimentCheese) :: MeshKit.ModelData,
+	-- the stone mice either side of the front steps (tools/sculpt/props_statues.py)
+	MouseStatueL = require(script.Parent.Meshes.MouseStatueL) :: MeshKit.ModelData,
+	MouseStatueR = require(script.Parent.Meshes.MouseStatueR) :: MeshKit.ModelData,
 	Dumpster = require(script.Parent.Meshes.Dumpster) :: MeshKit.ModelData,
 	Forklift = require(script.Parent.Meshes.Forklift) :: MeshKit.ModelData,
 	AirCon = require(script.Parent.Meshes.AirCon) :: MeshKit.ModelData,
@@ -606,6 +609,7 @@ local function portico(parent: Instance)
 	local front = 22
 	local podium = F + 1.2
 	-- stepped podium
+	local nosing = { decor = true, CastShadow = false }
 	for i, spec in { { grow = 2, top = F + 0.4 }, { grow = 1, top = F + 0.8 }, { grow = 0, top = podium } } do
 		local g = spec.grow
 		box(
@@ -616,6 +620,31 @@ local function portico(parent: Instance)
 			if i == 3 then STONE else STONE_DARK,
 			{ Material = Enum.Material.Limestone }
 		)
+		-- a rounded, polished nosing along the step's front and both its sides
+		local y = spec.top - 0.08
+		cyl(m, "Nosing", x1 - x0 + g * 2, 0.16, CFrame.new(cx, y, front + g - 0.02), STONE, nosing)
+		for _, x in { x0 - g + 0.02, x1 + g - 0.02 } do
+			local length = front + g - face
+			cyl(m, "Nosing", length, 0.16, CFrame.new(x, y, face + length / 2) * Build.ALONG_Z, STONE, nosing)
+		end
+	end
+	-- a stone mouse on a pedestal either side of the steps, clutching a gilded cheese, each
+	-- turning its head toward the steps (Sir Cheddar on the west, Lady Brie on the east)
+	for _, spec in
+		{
+			{ x = x0 - 3.9, model = Meshes.MouseStatueR, name = "SIR CHEDDAR" },
+			{ x = x1 + 3.9, model = Meshes.MouseStatueL, name = "LADY BRIE" },
+		}
+	do
+		local base = CFrame.new(spec.x, F, front - 0.5) * FACE_SOUTH
+		box(m, "Pedestal", Vector3.new(3.4, 3.6, 3.4), base * CFrame.new(0, 1.8, 0), STONE, HIDDEN)
+		box(m, "Statue", Vector3.new(2.4, 4.2, 2.6), base * CFrame.new(0, 5.7, 0.2), STONE, HIDDEN)
+		MeshKit.place(m, spec.model, base)
+		Exhibits.writeOn(m, spec.model, "Plaque", base, spec.name, {
+			color = Color3.fromRGB(120, 90, 50),
+			font = Enum.Font.Merriweather,
+			pixelsPerStud = 40,
+		})
 	end
 	-- six columns, entablature with the museum's name, and the pediment
 	local colTop = F + 20
