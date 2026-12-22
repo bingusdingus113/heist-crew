@@ -58,6 +58,12 @@ local Meshes = {
 	MouseHole = require(script.Parent.Meshes.MouseHole) :: MeshKit.ModelData,
 	MouseHolePeek = require(script.Parent.Meshes.MouseHolePeek) :: MeshKit.ModelData,
 	WallSconce = require(script.Parent.Meshes.WallSconce) :: MeshKit.ModelData,
+	-- signs and posters of any size (tools/sculpt/props_signs.py)
+	PosterCorner = require(script.Parent.Meshes.PosterCorner) :: MeshKit.ModelData,
+	PosterEdge = require(script.Parent.Meshes.PosterEdge) :: MeshKit.ModelData,
+	SignCorner = require(script.Parent.Meshes.SignCorner) :: MeshKit.ModelData,
+	SignEdge = require(script.Parent.Meshes.SignEdge) :: MeshKit.ModelData,
+	ExitSign = require(script.Parent.Meshes.ExitSign) :: MeshKit.ModelData,
 	ShutterHousing = require(script.Parent.Meshes.ShutterHousing) :: MeshKit.ModelData,
 	ShutterGuideL = require(script.Parent.Meshes.ShutterGuideL) :: MeshKit.ModelData,
 	ShutterGuideR = require(script.Parent.Meshes.ShutterGuideR) :: MeshKit.ModelData,
@@ -646,7 +652,43 @@ function Props.sconce(parent: Instance, base: CFrame): Model
 	return m
 end
 
--- Framed poster. `base` sits on the wall surface, facing out into the room (-Z).
+-- A frame or board of any size from sliced pieces (tools/sculpt/props_signs.py): a corner piece
+-- at each corner of the middle (hx by hy, half sizes, centred on `base`), turned about Z, and a
+-- one-stud edge run stretched along each side.
+local function nineSlice(
+	parent: Instance,
+	corner: MeshKit.ModelData,
+	edge: MeshKit.ModelData,
+	base: CFrame,
+	hx: number,
+	hy: number,
+	colors: { [string]: Color3 }?
+)
+	local sides = {
+		-- turn about Z (degrees), the corner's spot, the edge's spot, the edge's length
+		{ turn = 0, corner = Vector3.new(hx, hy, 0), edge = Vector3.new(0, hy, 0), length = hx * 2 },
+		{ turn = 90, corner = Vector3.new(-hx, hy, 0), edge = Vector3.new(-hx, 0, 0), length = hy * 2 },
+		{ turn = 180, corner = Vector3.new(-hx, -hy, 0), edge = Vector3.new(0, -hy, 0), length = hx * 2 },
+		{ turn = 270, corner = Vector3.new(hx, -hy, 0), edge = Vector3.new(hx, 0, 0), length = hy * 2 },
+	}
+	for _, side in sides do
+		local turn = CFrame.Angles(0, 0, math.rad(side.turn))
+		MeshKit.place(
+			parent,
+			corner,
+			base * CFrame.new(side.corner) * turn,
+			{ colors = colors, shadows = false }
+		)
+		MeshKit.place(parent, edge, base * CFrame.new(side.edge) * turn, {
+			colors = colors,
+			stretch = Vector3.new(side.length, 1, 1),
+			shadows = false,
+		})
+	end
+end
+
+-- Framed poster: a card in a moulded wooden frame with a gilt bead. `base` sits on the wall
+-- surface, facing out into the room (-Z); `size` is the card's.
 function Props.poster(
 	parent: Instance,
 	base: CFrame,
@@ -656,9 +698,16 @@ function Props.poster(
 	ink: Color3
 ): Model
 	local m = Build.model(parent, "Poster")
-	box(m, "Frame", Vector3.new(size.X + 0.4, size.Y + 0.4, 0.2), base, C.WoodDark, DECOR)
-	local card =
-		box(m, "Card", Vector3.new(size.X, size.Y, 0.06), base * CFrame.new(0, 0, -0.12), background, DECOR)
+	nineSlice(m, Meshes.PosterCorner, Meshes.PosterEdge, base, size.X / 2, size.Y / 2)
+	-- the card sits in the frame, just behind the bead, its edges under it
+	local card = box(
+		m,
+		"Card",
+		Vector3.new(size.X + 0.04, size.Y + 0.04, 0.05),
+		base * CFrame.new(0, 0, -0.065),
+		background,
+		DECOR
+	)
 	Build.text(card, Enum.NormalId.Front, text, { color = ink, padding = 0.1 })
 	return m
 end
@@ -736,27 +785,35 @@ function Props.fireShutter(parent: Instance, base: CFrame, width: number): Model
 	return m
 end
 
--- Green running-man EXIT sign. `base` on the wall surface, facing out (-Z).
+-- Green EXIT sign, a figure running into a door beside the word. `base` on the wall surface,
+-- facing out (-Z).
 function Props.exitSign(parent: Instance, base: CFrame): Model
 	local m = Build.model(parent, "ExitSign")
-	box(m, "Case", Vector3.new(3.2, 1.2, 0.4), base * CFrame.new(0, 0, -0.2), C.White, DECOR)
-	local face = box(
+	MeshKit.place(m, Meshes.ExitSign, base)
+	Exhibits.writeOn(
 		m,
-		"Face",
-		Vector3.new(2.9, 0.95, 0.06),
-		base * CFrame.new(0, 0, -0.42),
-		Color3.fromRGB(40, 200, 90),
-		{
-			decor = true,
-			Material = Enum.Material.Neon,
-		}
+		Meshes.ExitSign,
+		"Text",
+		base,
+		"EXIT",
+		{ color = C.White, font = Enum.Font.GothamBlack }
 	)
-	Build.text(face, Enum.NormalId.Front, "EXIT", { color = C.White, font = Enum.Font.GothamBlack })
-	Build.pointLight(face, Color3.fromRGB(60, 255, 120), 8, 0.6)
+	local glow = box(
+		m,
+		"Glow",
+		Vector3.new(0.2, 0.2, 0.2),
+		MeshKit.at(Meshes.ExitSign, "Light", base),
+		C.White,
+		{ decor = true, Transparency = 1, CastShadow = false }
+	)
+	Build.pointLight(glow, Color3.fromRGB(60, 255, 120), 8, 0.6)
 	return m
 end
 
--- Simple wall sign with text. `base` on the wall surface, facing out (-Z).
+-- Wall sign: a board with rounded corners and edges and a line inlaid round its face in the
+-- ink colour. `base` on the wall surface, facing out (-Z).
+local SIGN_BAND = 0.22 -- the sliced band round the board's middle
+local SIGN_THICK = 0.16
 function Props.wallSign(
 	parent: Instance,
 	base: CFrame,
@@ -767,9 +824,26 @@ function Props.wallSign(
 	font: Enum.Font?
 ): Model
 	local m = Build.model(parent, "Sign")
-	local board =
-		box(m, "Board", Vector3.new(size.X, size.Y, 0.15), base * CFrame.new(0, 0, -0.08), background, DECOR)
-	Build.text(board, Enum.NormalId.Front, text, { color = ink, font = font, padding = 0.06 })
+	local hx, hy = size.X / 2 - SIGN_BAND, size.Y / 2 - SIGN_BAND
+	box(
+		m,
+		"Board",
+		Vector3.new(hx * 2, hy * 2, SIGN_THICK),
+		base * CFrame.new(0, 0, -SIGN_THICK / 2),
+		background,
+		DECOR
+	)
+	nineSlice(m, Meshes.SignCorner, Meshes.SignEdge, base, hx, hy, { Board = background, Line = ink })
+	-- the text, inside the inlaid line
+	local face = box(
+		m,
+		"Face",
+		Vector3.new(size.X - 0.24, size.Y - 0.24, 0.02),
+		base * CFrame.new(0, 0, -SIGN_THICK - 0.02),
+		background,
+		{ decor = true, Transparency = 1, CastShadow = false }
+	)
+	Build.text(face, Enum.NormalId.Front, text, { color = ink, font = font, padding = 0.03 })
 	return m
 end
 

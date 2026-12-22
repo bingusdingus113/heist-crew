@@ -15,6 +15,7 @@ local Meshes = {
 	GlassDoorLeaf = require(World.Meshes.GlassDoorLeaf) :: MeshKit.ModelData,
 	GlassDoorLeafMirror = require(World.Meshes.GlassDoorLeafMirror) :: MeshKit.ModelData,
 	GiftShopSign = require(World.Meshes.GiftShopSign) :: MeshKit.ModelData,
+	CeilingPanel = require(World.Meshes.CeilingPanel) :: MeshKit.ModelData,
 	CheeseFridge = require(World.Meshes.CheeseFridge) :: MeshKit.ModelData,
 	FuseBox = require(World.Meshes.FuseBox) :: MeshKit.ModelData,
 	HangingSign = require(World.Meshes.HangingSign) :: MeshKit.ModelData,
@@ -38,6 +39,7 @@ local function yaw(degrees: number): CFrame
 	return CFrame.Angles(0, math.rad(degrees), 0)
 end
 local FACE_EAST, FACE_WEST, FACE_SOUTH = yaw(-90), yaw(90), yaw(180)
+local FACE_DOWN = CFrame.Angles(math.rad(-90), 0, 0) -- a model's front (-Z) turned to face the floor
 
 -- The fuse box Gary guards. `base` is the middle of the cabinet's back on the wall, facing -Z.
 local function fuseBox(parent: Instance, base: CFrame)
@@ -221,9 +223,9 @@ function GiftShop.build(parent: Instance)
 	)
 	Props.wallSign(
 		inside,
-		CFrame.new(toStinky.x, F + toStinky.height + 3.2, -29.5) * FACE_SOUTH,
+		CFrame.new(toStinky.x, F + toStinky.height + 3.9, -29.5) * FACE_SOUTH, -- above the shutter housing
 		Vector2.new(7, 1.4),
-		"STINKY ROOM  ~ hold your nose ~",
+		"STINKY ROOM\n~ hold your nose ~",
 		Color3.fromRGB(110, 140, 70),
 		C.White
 	)
@@ -253,23 +255,19 @@ function GiftShop.build(parent: Instance)
 		Props.sconce(inside, CFrame.new(x, F + 9, -29.42) * FACE_SOUTH)
 	end
 
-	-- Ceiling panel lights
+	-- Ceiling panel lights: sculpted panels, some with a light behind them
 	for _, x in { -15, 0, 15 } do
 		for _, z in { -22, -9, 3 } do
-			box(
-				inside,
-				"PanelTrim",
-				Vector3.new(4.6, 0.12, 2.6),
-				CFrame.new(x, top - 0.06, z),
-				C.Chrome,
-				DECOR
-			)
-			local panel =
-				box(inside, "LightPanel", Vector3.new(4, 0.14, 2), CFrame.new(x, top - 0.1, z), C.WarmLight, {
-					decor = true,
-					Material = Enum.Material.Neon,
-				})
+			MeshKit.place(inside, Meshes.CeilingPanel, CFrame.new(x, top, z) * FACE_DOWN, { shadows = false })
 			if x == 0 or z == -9 then
+				local panel = box(
+					inside,
+					"LightPanel",
+					Vector3.new(4, 0.02, 2),
+					CFrame.new(x, top - 0.07, z),
+					C.WarmLight,
+					GLOW
+				)
 				local light = Instance.new("SurfaceLight")
 				light.Face = Enum.NormalId.Bottom
 				light.Color = C.WarmLight
@@ -284,7 +282,7 @@ function GiftShop.build(parent: Instance)
 	-- Posters with cheese puns
 	Props.poster(
 		inside,
-		CFrame.new(-29.4, F + 8.5, -15) * FACE_EAST,
+		CFrame.new(-29.5, F + 8.5, -15) * FACE_EAST,
 		Vector2.new(5, 6.5),
 		"BRIE-LIEVE\nIN YOURSELF",
 		C.Sky,
@@ -292,7 +290,7 @@ function GiftShop.build(parent: Instance)
 	)
 	Props.poster(
 		inside,
-		CFrame.new(29.4, F + 8.5, -19) * FACE_WEST,
+		CFrame.new(29.5, F + 8.5, -19) * FACE_WEST,
 		Vector2.new(5, 6.5),
 		"STAY\nGOUDA",
 		C.Purple,
@@ -300,7 +298,7 @@ function GiftShop.build(parent: Instance)
 	)
 	Props.poster(
 		inside,
-		CFrame.new(-1, F + 9.5, -29.4) * FACE_SOUTH,
+		CFrame.new(-1, F + 9.5, -29.5) * FACE_SOUTH,
 		Vector2.new(7, 4.5),
 		"CHEESE OF THE MONTH:\nGOUDA",
 		C.Cheese,
@@ -308,13 +306,13 @@ function GiftShop.build(parent: Instance)
 	)
 	Props.poster(
 		inside,
-		CFrame.new(22, F + 10.5, -29.4) * FACE_SOUTH,
+		CFrame.new(22, F + 10.5, -29.5) * FACE_SOUTH,
 		Vector2.new(6, 4.5),
 		"NO TOUCHING\nTHE GOUDA!",
 		C.Red,
 		C.White
 	)
-	Props.poster(inside, CFrame.new(-18, F + 12.5, 9.4), Vector2.new(6, 2.4), "GOUDA BYE!", C.Teal, C.Cheese)
+	Props.poster(inside, CFrame.new(-18, F + 12.5, 9.5), Vector2.new(6, 2.4), "GOUDA BYE!", C.Teal, C.Cheese)
 	return shop
 end
 
