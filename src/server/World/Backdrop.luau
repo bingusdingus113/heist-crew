@@ -49,6 +49,8 @@ local Meshes = {
 	KeySign = require(script.Parent.Meshes.KeySign) :: MeshKit.ModelData,
 	IceFreezer = require(script.Parent.Meshes.IceFreezer) :: MeshKit.ModelData,
 	StairHut = require(script.Parent.Meshes.StairHut) :: MeshKit.ModelData,
+	-- a plant room for the far blocks' roofs (tools/sculpt/props_skyline.py)
+	FarPlantRoom = require(script.Parent.Meshes.FarPlantRoom) :: MeshKit.ModelData,
 	-- the Roquefort cinema at the west end (tools/sculpt/props_cinema.py)
 	CinemaTower = require(script.Parent.Meshes.CinemaTower) :: MeshKit.ModelData,
 	CinemaMarquee = require(script.Parent.Meshes.CinemaMarquee) :: MeshKit.ModelData,
@@ -71,6 +73,16 @@ local SHOP_SIGNS: { [number]: MeshKit.ModelData } = {
 	[20] = require(script.Parent.Meshes.ShopSign20) :: MeshKit.ModelData,
 	[22] = require(script.Parent.Meshes.ShopSign22) :: MeshKit.ModelData,
 	[24] = require(script.Parent.Meshes.ShopSign24) :: MeshKit.ModelData,
+}
+-- the far skyline's blocks (tools/sculpt/props_skyline.py): each kind's size, all 30 deep
+local FAR_DEPTH = 30
+local FAR_KINDS: { { model: MeshKit.ModelData, w: number, h: number } } = {
+	{ model = require(script.Parent.Meshes.FarTowerA) :: MeshKit.ModelData, w = 24, h = 36 },
+	{ model = require(script.Parent.Meshes.FarTowerB) :: MeshKit.ModelData, w = 24, h = 72 },
+	{ model = require(script.Parent.Meshes.FarTowerC) :: MeshKit.ModelData, w = 36, h = 50 },
+	{ model = require(script.Parent.Meshes.FarTowerD) :: MeshKit.ModelData, w = 36, h = 88 },
+	{ model = require(script.Parent.Meshes.FarTowerE) :: MeshKit.ModelData, w = 50, h = 40 },
+	{ model = require(script.Parent.Meshes.FarTowerF) :: MeshKit.ModelData, w = 50, h = 70 },
 }
 local SHOP_CORNICES: { [number]: MeshKit.ModelData } = {
 	[22] = require(script.Parent.Meshes.ShopCornice22) :: MeshKit.ModelData,
@@ -1203,53 +1215,36 @@ end
 local function farBlock(parent: Instance, base: CFrame, w: number, d: number, h: number, rng: Random)
 	local m = Build.model(parent, "FarBlock")
 	local colour = pick(rng, FAR_COLOURS)
-	box(m, "Block", Vector3.new(w, h, d), base * CFrame.new(0, h / 2 - 1, d / 2), colour, TRIM)
-	box(
-		m,
-		"Crown",
-		Vector3.new(w + 1, 1.6, d + 1),
-		base * CFrame.new(0, h - 0.2, d / 2),
-		shade(colour, 0.75),
-		TRIM
-	)
-	local cols = math.max(1, math.floor((w - 4) / 5))
-	local rows = math.max(1, math.floor((h - 8) / 7))
-	local used: { [number]: boolean } = {}
-	for _ = 1, rng:NextInteger(6, 11) do
-		local c, r = rng:NextInteger(1, cols), rng:NextInteger(1, rows)
-		if not used[c * 1000 + r] then
-			used[c * 1000 + r] = true
-			box(
-				m,
-				"Lit",
-				Vector3.new(2.6, 3.6, 0.2),
-				base
-					* CFrame.new(
-						-w / 2 + 2 + (c - 0.5) * (w - 4) / cols,
-						4 + (r - 0.5) * (h - 8) / rows,
-						-0.08
-					),
-				pick(rng, LIT),
-				GLOW
-			)
+	local colours = { Body = colour, Trim = shade(colour, 0.75) }
+	-- the sculpted block nearest in proportion (windows on its front and sides, a few lit),
+	-- stretched to this size
+	local kind = FAR_KINDS[1]
+	local best = math.huge
+	for _, k in FAR_KINDS do
+		local err = math.abs(math.log(w / k.w)) + math.abs(math.log(h / k.h))
+		if err < best then
+			kind, best = k, err
 		end
 	end
-	-- some step back near the top, some carry an antenna or a water tank
-	local top = h + 0.6
+	local sy = h / kind.h
+	MeshKit.place(m, kind.model, base, {
+		stretch = Vector3.new(w / kind.w, sy, d / FAR_DEPTH),
+		colors = colours,
+		shadows = false,
+	})
+	-- some step back near the top to a plant room, some carry a water tank or an antenna
+	local top = (kind.h + 0.6) * sy
 	local roll = rng:NextNumber()
 	if roll < 0.4 then
 		local th = rng:NextNumber(8, 16)
-		box(
-			m,
-			"Setback",
-			Vector3.new(w * 0.6, th, d * 0.6),
-			base * CFrame.new(0, top + th / 2, d / 2),
-			colour,
-			TRIM
-		)
-		top += th
+		MeshKit.place(m, Meshes.FarPlantRoom, base * CFrame.new(0, top, d * 0.2), {
+			stretch = Vector3.new(w * 0.6 / 20, th / 10, d * 0.6 / 18),
+			colors = colours,
+			shadows = false,
+		})
+		top += th * 1.05
 	elseif roll < 0.6 then
-		post(m, "TankSilhouette", 6, 6, base * CFrame.new(w / 4, top, d / 2), shade(colour, 0.7), TRIM)
+		waterTank(m, base * CFrame.new(w / 4, top, d / 2))
 	end
 	if h > 80 or rng:NextNumber() < 0.25 then
 		post(m, "Antenna", 8, 0.4, base * CFrame.new(-w / 5, top, d / 2), C.Charcoal, TRIM)
