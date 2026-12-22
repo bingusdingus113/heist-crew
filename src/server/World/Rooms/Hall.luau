@@ -10,6 +10,7 @@ local Exhibits = require(World.ExhibitProps)
 local Layout = require(World.Layout)
 local MeshKit = require(World.MeshKit)
 local Props = require(World.Props)
+local Wing = require(World.WingProps)
 
 -- the sculpted furniture (tools/sculpt/props_gallery.py, props_shop.py)
 local Meshes = {
@@ -21,8 +22,6 @@ local Meshes = {
 	ServiceBell = require(World.Meshes.ServiceBell) :: MeshKit.ModelData,
 	-- the cellar hatch (tools/sculpt/props_security.py)
 	CellarLadder = require(World.Meshes.CellarLadder) :: MeshKit.ModelData,
-	HallLantern = require(World.Meshes.HallLantern) :: MeshKit.ModelData,
-	HallLanternGlass = require(World.Meshes.HallLanternGlass) :: MeshKit.ModelData,
 	HallCurtains = require(World.Meshes.HallCurtains) :: MeshKit.ModelData,
 	HallWindow = require(World.Meshes.HallWindow) :: MeshKit.ModelData,
 	HallWindowDressing = require(World.Meshes.HallWindowDressing) :: MeshKit.ModelData,
@@ -47,7 +46,7 @@ local Meshes = {
 local HIDDEN = { Transparency = 1, CastShadow = false, CanQuery = false, CanTouch = false }
 
 local C = Build.Palette
-local box, wedge, post = Build.box, Build.wedge, Build.post
+local box, post = Build.box, Build.post
 local DECOR = { decor = true }
 local F = Layout.FLOOR
 local ROOM = Layout.Hall
@@ -155,83 +154,6 @@ local function structure(parent: Instance)
 	for _, x in { 60, 76, 112, 128 } do
 		pilaster(CFrame.new(x, F, SOUTH))
 	end
-	return m
-end
-
----------------------------------------------------------------------------
--- Glass lantern over the roof opening: a pitched glass roof with white mullions.
--- The glass casts no shadow, so moonlight falls through onto the exhibits.
----------------------------------------------------------------------------
-local function skylight(parent: Instance)
-	local m = Build.model(parent, "Skylight")
-	local sky = Layout.HallSkylight
-	local curbTop = TOP + 2.1
-	local rise = 5.5
-	local w = sky.x1 - sky.x0
-	local midX, midZ = (sky.x0 + sky.x1) / 2, (sky.z0 + sky.z1) / 2
-	local half = (sky.z1 - sky.z0) / 2
-
-	-- invisible stand-ins: the curb round the opening, the two glass slopes, the ridge, the gables
-	for _, z in { sky.z0, sky.z1 } do
-		local out = if z == sky.z0 then -1 else 1
-		box(
-			m,
-			"Curb",
-			Vector3.new(w + 2, curbTop - TOP - 0.15, 1),
-			CFrame.new(midX, (TOP + 0.15 + curbTop) / 2, z + out * 0.5),
-			C.Charcoal,
-			HIDDEN
-		)
-	end
-	for _, x in { sky.x0, sky.x1 } do
-		local out = if x == sky.x0 then -1 else 1
-		box(
-			m,
-			"Curb",
-			Vector3.new(1, curbTop - TOP - 0.15, sky.z1 - sky.z0),
-			CFrame.new(x + out * 0.5, (TOP + 0.15 + curbTop) / 2, midZ),
-			C.Charcoal,
-			HIDDEN
-		)
-	end
-	local slope = math.sqrt(half * half + rise * rise)
-	local angle = math.atan2(rise, half)
-	for _, side in { -1, 1 } do
-		local tilt = CFrame.new(midX, curbTop + rise / 2, midZ + side * half / 2)
-			* CFrame.Angles(side * angle, 0, 0)
-		box(m, "Glass", Vector3.new(w, 0.2, slope), tilt, C.White, HIDDEN)
-	end
-	box(
-		m,
-		"Ridge",
-		Vector3.new(w + 0.8, 0.6, 0.6),
-		CFrame.new(midX, curbTop + rise + 0.1, midZ),
-		C.White,
-		HIDDEN
-	)
-	for _, x in { sky.x0, sky.x1 } do
-		wedge(
-			m,
-			"Gable",
-			Vector3.new(0.2, rise, half),
-			CFrame.new(x, curbTop + rise / 2, midZ - half / 2),
-			C.White,
-			HIDDEN
-		)
-		wedge(
-			m,
-			"Gable",
-			Vector3.new(0.2, rise, half),
-			CFrame.new(x, curbTop + rise / 2, midZ + half / 2) * FACE_SOUTH,
-			C.White,
-			HIDDEN
-		)
-	end
-	-- the sculpted lantern: iron frame and trusses, and its glass, which casts no shadow so the
-	-- moonlight falls through onto the exhibits
-	local origin = CFrame.new(midX, curbTop, midZ)
-	MeshKit.place(m, Meshes.HallLantern, origin)
-	MeshKit.place(m, Meshes.HallLanternGlass, origin, { shadows = false })
 	return m
 end
 
@@ -422,14 +344,6 @@ local function walls(parent: Instance)
 			b = Color3.fromRGB(240, 220, 170),
 		},
 		{
-			cf = CFrame.new(EAST, y, -13) * FACE_WEST,
-			size = Vector2.new(5, 6),
-			title = "THE MONA CHEESA",
-			art = "🙂",
-			a = Color3.fromRGB(60, 90, 60),
-			b = Color3.fromRGB(200, 170, 110),
-		},
-		{
 			cf = CFrame.new(EAST, y, 2) * FACE_WEST,
 			size = Vector2.new(5, 6),
 			title = "CHEESY SUNFLOWERS",
@@ -443,7 +357,7 @@ local function walls(parent: Instance)
 	end
 
 	-- The Portrait of a Cheddar: big, a little crooked, with its own picture light.
-	local portrait = CFrame.new(EAST, F + 11.5, -30) * FACE_WEST * CFrame.Angles(0, 0, math.rad(-4))
+	local portrait = CFrame.new(EAST, F + 11.5, -34.5) * FACE_WEST * CFrame.Angles(0, 0, math.rad(-4))
 	Exhibits.painting(
 		m,
 		portrait,
@@ -457,7 +371,7 @@ local function walls(parent: Instance)
 		m,
 		"PictureLight",
 		Vector3.new(4, 0.4, 0.4),
-		CFrame.new(EAST, F + 17.6, -30) * FACE_WEST * CFrame.new(0, 0, -0.9),
+		CFrame.new(EAST, F + 17.6, -34.5) * FACE_WEST * CFrame.new(0, 0, -0.9),
 		GOLD,
 		DECOR
 	)
@@ -465,7 +379,7 @@ local function walls(parent: Instance)
 		m,
 		"PictureLightArm",
 		Vector3.new(0.2, 0.2, 0.9),
-		CFrame.new(EAST, F + 17.8, -30) * FACE_WEST * CFrame.new(0, 0, -0.45),
+		CFrame.new(EAST, F + 17.8, -34.5) * FACE_WEST * CFrame.new(0, 0, -0.45),
 		GOLD,
 		DECOR
 	)
@@ -500,7 +414,7 @@ local function walls(parent: Instance)
 	)
 	Props.wallSign(
 		m,
-		CFrame.new(EAST - 0.25, F + 4, -10) * FACE_WEST,
+		CFrame.new(EAST - 0.25, F + 4, -7.6) * FACE_WEST,
 		Vector2.new(3.4, 1.6),
 		"↓ CELLAR\nSTAFF ONLY",
 		C.Stripe,
@@ -662,10 +576,10 @@ local function furniture(parent: Instance)
 	infoDesk(m, CFrame.new(124, F, 3) * FACE_WEST)
 	Exhibits.bench(m, CFrame.new(68, F, 3))
 	Exhibits.bench(m, CFrame.new(84, F, 3))
-	Exhibits.bench(m, CFrame.new(132, F, -30) * FACE_EAST)
+	Exhibits.bench(m, CFrame.new(131, F, -34.5) * FACE_EAST)
 	Exhibits.palm(m, CFrame.new(35, F, -37), 1)
 	Exhibits.palm(m, CFrame.new(35, F, 5.5), 2)
-	Exhibits.palm(m, CFrame.new(135.5, F, -37), 3)
+	Exhibits.palm(m, CFrame.new(136, F, -27), 3)
 	Exhibits.palm(m, CFrame.new(135.5, F, 6), 4)
 	Props.mouseHole(m, CFrame.new(EAST - 0.24, F, -40) * FACE_WEST, true)
 	wetFloorSign(m, CFrame.new(121, F, -11) * yaw(25))
@@ -730,7 +644,8 @@ end
 function Hall.build(parent: Instance)
 	local hall = Build.model(parent, "Hall")
 	structure(hall)
-	skylight(hall)
+	-- the glass lantern over the roof opening lets the moonlight fall on the exhibits
+	Wing.lantern(hall, Layout.HallSkylight, TOP)
 	for _, x in Layout.HallWindows.xs do
 		window(hall, x)
 	end

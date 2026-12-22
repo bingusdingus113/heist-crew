@@ -110,7 +110,7 @@ function Museum.build()
 	local started = os.clock()
 	local root = Build.model(Workspace, MAP_NAME)
 	Shell.build(root)
-	for _, name in { "GiftShop", "Hall", "Stinky", "Staff", "Vault", "Cellar" } do
+	for _, name in { "GiftShop", "Hall", "Stinky", "Staff", "Vault", "Cellar", "Rotunda", "Giants" } do
 		local builder = require(Rooms:FindFirstChild(name) :: ModuleScript) :: any
 		builder.build(root)
 	end

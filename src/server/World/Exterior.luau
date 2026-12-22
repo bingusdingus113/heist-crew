@@ -751,9 +751,8 @@ local function plaza(parent: Instance)
 	ticketBooth(m, CFrame.new(135, F, 32) * yaw(110)) -- facing the fountain and the street
 	planter(m, CFrame.new(76, F, 13.5), 14)
 	planter(m, CFrame.new(128, F, 13.5), 14, true)
-	planter(m, CFrame.new(147, F, 26) * yaw(90), 18)
-	-- the plaza's east edge: railings looking over at the diner
-	railing(m, 152.5, 10, Layout.Street.frontNorth - 0.2)
+	-- the plaza's east edge, past the Cheese Garden: railings looking over at the diner
+	railing(m, p.x1 + 0.5, 10, Layout.Street.frontNorth - 0.2)
 	bin(m, CFrame.new(118, F, 43), C.Navy)
 	-- big banners on the facade either side of the portico
 	for _, x in { 76, 127 } do
@@ -819,17 +818,23 @@ local function backAreas(parent: Instance)
 		Enum.Material.Asphalt,
 		{
 			{ x0 = 92, x1 = 144, z0 = -110, z1 = alley.z1 },
+			{ x0 = 151.5, x1 = 300.5, z0 = -106.5, z1 = alley.z1 },
 		}
+	)
+	-- the passage between the vault and the east wing, from the alley to the service yard
+	paving(
+		m,
+		"Passage",
+		{ x0 = 144, x1 = 151.5, z0 = alley.z1, z1 = -46.5 },
+		C.Asphalt,
+		Enum.Material.Asphalt
 	)
 	paving(
 		m,
 		"EastPath",
-		{ x0 = 140.5, x1 = alley.x1, z0 = alley.z1, z1 = 10.5 },
+		{ x0 = 300.5, x1 = alley.x1, z0 = alley.z1, z1 = 10.5 },
 		Color3.fromRGB(150, 146, 138),
-		Enum.Material.Pebble,
-		{
-			{ x0 = 140.5, x1 = 144, z0 = -110, z1 = -46.5 },
-		}
+		Enum.Material.Pebble
 	)
 	paving(m, "ServiceYard", { x0 = 112, x1 = 144, z0 = -66, z1 = -46.5 }, C.Concrete, Enum.Material.Concrete)
 
@@ -1034,8 +1039,8 @@ local function backAreas(parent: Instance)
 	-- fences around the grounds
 	local fences = Build.model(m, "Fences")
 	fence(fences, Vector3.new(-44.5, 0, Layout.Street.frontNorth - 0.2), Vector3.new(-44.5, 0, alley.z0), 7)
-	fence(fences, Vector3.new(-44.5, 0, alley.z0), Vector3.new(152.5, 0, alley.z0), 7)
-	fence(fences, Vector3.new(152.5, 0, alley.z0), Vector3.new(152.5, 0, 10), 7)
+	fence(fences, Vector3.new(-44.5, 0, alley.z0), Vector3.new(alley.x1 + 0.5, 0, alley.z0), 7)
+	fence(fences, Vector3.new(alley.x1 + 0.5, 0, alley.z0), Vector3.new(alley.x1 + 0.5, 0, 10), 7)
 	return m
 end
 
@@ -1113,23 +1118,32 @@ local function street(parent: Instance)
 	for _, z in { 53.6, 75.4 } do
 		box(m, "EdgeLine", Vector3.new(length, 0.04, 0.35), CFrame.new(mid, ROAD + 0.02, z), C.White, DECOR)
 	end
-	-- a crossing in front of the museum
-	for i = 0, 7 do
-		box(m, "Zebra", Vector3.new(1.4, 0.04, 20), CFrame.new(95 + i * 2, ROAD + 0.02, 64.5), C.White, DECOR)
+	-- crossings in front of the museum's two entrances
+	for _, x in { Layout.Doors.HallMain.x, Layout.Doors.RotundaFront.x } do
+		for i = -3.5, 3.5 do
+			box(
+				m,
+				"Zebra",
+				Vector3.new(1.4, 0.04, 20),
+				CFrame.new(x + i * 2, ROAD + 0.02, 64.5),
+				C.White,
+				DECOR
+			)
+		end
 	end
 	box(m, "FarCurb", Vector3.new(length, 1.5, 0.8), CFrame.new(mid, F - 0.75, 76.8), C.Concrete)
 	box(m, "FarSidewalk", Vector3.new(length, 1.5, 8), CFrame.new(mid, F - 0.75, 81.2), C.ConcreteLight)
-	for _, x in { -40, 40, 160 } do
+	for _, x in { -40, 40, 150, 210, 270, 330 } do
 		Props.lampPost(m, CFrame.new(x, F, 48))
 	end
-	for _, x in { -60, 0, 60, 120, 180 } do
+	for x = -60, 340, 60 do
 		Props.lampPost(m, CFrame.new(x, F, 83) * FACE_SOUTH)
 	end
 	-- fire hydrant, mailbox, bus stop
 	local hydrant = CFrame.new(-30, F, 50.5) * FACE_SOUTH
 	post(m, "Hydrant", 2.3, 1.1, hydrant, C.Red, HIDDEN)
 	MeshKit.place(m, Meshes.FireHydrant, hydrant)
-	local mailbox = CFrame.new(150, F, 50) * FACE_SOUTH
+	local mailbox = CFrame.new(146, F, 50) * FACE_SOUTH
 	box(m, "Mailbox", Vector3.new(2.2, 4, 2.1), mailbox * CFrame.new(0, 2, 0), C.Navy, HIDDEN)
 	MeshKit.place(m, Meshes.Mailbox, mailbox)
 	Exhibits.writeOn(
@@ -1173,7 +1187,9 @@ local function street(parent: Instance)
 		{
 			{ x = -78, colour = Color3.fromRGB(214, 90, 70), plate = "BRIE 4U" },
 			{ x = 132, colour = Color3.fromRGB(90, 150, 110), plate = "CURD 22" },
-			{ x = 172, colour = Color3.fromRGB(236, 196, 80), plate = "MOO 101" },
+			{ x = 200, colour = Color3.fromRGB(236, 196, 80), plate = "MOO 101" },
+			{ x = 258, colour = Color3.fromRGB(240, 236, 226), plate = "RICOTTA 1" },
+			{ x = 318, colour = Color3.fromRGB(84, 130, 180), plate = "BLEU 7" },
 		}
 	do
 		car(m, CFrame.new(spot.x, ROAD, 55.6) * FACE_WEST, spot.colour, spot.plate)
@@ -1182,6 +1198,8 @@ local function street(parent: Instance)
 		{
 			{ x = -30, colour = Color3.fromRGB(110, 130, 200), plate = "FETA 9" },
 			{ x = 150, colour = Color3.fromRGB(170, 110, 180), plate = "EDAM 5" },
+			{ x = 234, colour = Color3.fromRGB(206, 96, 80), plate = "GR8 GR8R" },
+			{ x = 286, colour = Color3.fromRGB(110, 160, 130), plate = "SWISS 0" },
 		}
 	do
 		car(m, CFrame.new(spot.x, ROAD, 73.4) * FACE_EAST, spot.colour, spot.plate)
@@ -1261,6 +1279,54 @@ local function street(parent: Instance)
 			colour = Color3.fromRGB(170, 170, 180),
 			name = "GRATE EXPECTATIONS",
 			awning = C.Teal,
+		},
+		{
+			x = 194,
+			width = 22,
+			height = 20,
+			colour = Color3.fromRGB(186, 110, 92),
+			name = "THE CURD NERD",
+			awning = C.Purple,
+		},
+		{
+			x = 220,
+			width = 24,
+			height = 16,
+			colour = Color3.fromRGB(214, 196, 156),
+			name = "BRIE & BREAKFAST",
+			awning = C.Red,
+		},
+		{
+			x = 247,
+			width = 22,
+			height = 22,
+			colour = Color3.fromRGB(136, 156, 176),
+			name = "PARMESAN PAWN",
+			awning = C.LeafDark,
+		},
+		{
+			x = 273,
+			width = 24,
+			height = 18,
+			colour = Color3.fromRGB(196, 146, 128),
+			name = "FETA LATE WATCHES",
+			awning = C.Navy,
+		},
+		{
+			x = 300,
+			width = 22,
+			height = 14,
+			colour = Color3.fromRGB(150, 170, 140),
+			name = "WHEY 2 GO TRAVEL",
+			awning = C.Orange,
+		},
+		{
+			x = 327,
+			width = 24,
+			height = 20,
+			colour = Color3.fromRGB(172, 130, 166),
+			name = "HALLOUMI RECORDS",
+			awning = C.Pink,
 		},
 	}
 	for _, spec in shops do
@@ -1421,26 +1487,42 @@ local function roofs(parent: Instance)
 	-- a balustrade all round the Hall's roof, broken only by the portico's pediment
 	local rail = Build.model(m, "Balustrade")
 	local corniceTop = F + Layout.Hall.height + 0.95
-	local west, east, south, north = 29.7, 140.3, 10.3, -46.3
+	local west, east, south, north = 29.7, 138.6, 10.3, -46.3 -- the wing's wall rises at x = 139.5
 	local pedimentWest, pedimentEast = 82.9, 121.1
 	-- (each run skips its first pier where the run before it already stands one there)
 	balustrade(rail, Vector3.new(west, 0, south), Vector3.new(pedimentWest, 0, south), corniceTop, true)
 	balustrade(rail, Vector3.new(pedimentEast, 0, south), Vector3.new(east, 0, south), corniceTop)
-	balustrade(rail, Vector3.new(east, 0, south), Vector3.new(east, 0, north), corniceTop, true)
-	balustrade(rail, Vector3.new(east, 0, north), Vector3.new(west, 0, north), corniceTop, true)
+	balustrade(rail, Vector3.new(east, 0, north), Vector3.new(west, 0, north), corniceTop)
 	balustrade(rail, Vector3.new(west, 0, north), Vector3.new(west, 0, south), corniceTop, true)
 	local capTop = corniceTop + 2.6
 	for _, spot in
 		{
 			{ west, south },
-			{ east, south },
-			{ east, north },
 			{ west, north },
 			{ pedimentWest, south },
 			{ pedimentEast, south },
 		}
 	do
 		urn(rail, spot[1], spot[2], capTop)
+	end
+	-- and round the east wing's
+	local wing = Build.model(m, "WingBalustrade")
+	local wingRail = F + Layout.Rotunda.height + 0.95
+	local line = {
+		Vector3.new(139.7, 0, 10.3),
+		Vector3.new(204, 0, 10.3),
+		Vector3.new(300.3, 0, 10.3),
+		Vector3.new(300.3, 0, -46),
+		Vector3.new(300.3, 0, -106.3),
+		Vector3.new(204, 0, -106.3),
+		Vector3.new(151.7, 0, -106.3),
+		Vector3.new(151.7, 0, -46.3),
+		Vector3.new(139.7, 0, -46.3),
+	}
+	for i, from in line do
+		local to = line[i % #line + 1]
+		balustrade(wing, from, to, wingRail, true)
+		urn(wing, from.X, from.Z, wingRail + 2.6)
 	end
 
 	-- vent stacks (each with something to bump into) and roof drains
@@ -1579,26 +1661,29 @@ local function greenery(parent: Instance)
 			Vector2.new(-54, -70),
 			Vector2.new(-52, -30),
 			Vector2.new(-55, 8),
-			Vector2.new(160, -120),
-			Vector2.new(162, -80),
-			Vector2.new(160, -40),
-			Vector2.new(163, -4),
+			Vector2.new(320, -120),
+			Vector2.new(322, -80),
+			Vector2.new(320, -40),
+			Vector2.new(323, -4),
 			Vector2.new(-20, -142),
 			Vector2.new(30, -146),
 			Vector2.new(80, -142),
 			Vector2.new(130, -146),
+			Vector2.new(178, -142),
+			Vector2.new(226, -146),
+			Vector2.new(276, -142),
 		}
 	do
 		seed += 1
 		Props.tree(m, CFrame.new(spot.X, GRASS, spot.Y), seed)
 	end
-	for x = -80, 200, 24 do
+	for x = -80, 360, 24 do
 		seed += 1
 		Props.tree(m, CFrame.new(x + (seed % 5), GRASS, 118 + (seed % 3) * 3), seed)
 	end
 	for _, z in { -44, -20, 6 } do
 		seed += 1
-		Props.bush(m, CFrame.new(148, F, z) * yaw(90), seed)
+		Props.bush(m, CFrame.new(308, F, z) * yaw(90), seed)
 	end
 	return m
 end

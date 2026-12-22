@@ -699,7 +699,7 @@ end
 ---------------------------------------------------------------------------
 local function diner(parent: Instance)
 	local m = Build.model(parent, "Diner")
-	local x0, x1 = 153.8, 184
+	local x0, x1 = 313.8, 344
 	local w, d, h = x1 - x0, 22, 11
 	assert(math.abs(w - 30.2) < 0.01, "the sculpted diner front is 30.2 studs wide")
 	local cx = (x0 + x1) / 2
@@ -1101,14 +1101,14 @@ local function townGround(parent: Instance)
 	local lane, walk = GRASS + 0.06, GRASS + 0.3
 	local asphalt, concrete = Enum.Material.Asphalt, Enum.Material.Concrete
 	-- back lanes behind the grounds
-	slab("Lane", -110, -156, 210, -150, lane, C.Asphalt, asphalt)
-	slab("Pavement", -110, -157, 210, -156, walk, C.Concrete, concrete)
+	slab("Lane", -110, -156, 370, -150, lane, C.Asphalt, asphalt)
+	slab("Pavement", -110, -157, 370, -156, walk, C.Concrete, concrete)
 	slab("Lane", -68, -150, -62, 18, lane, C.Asphalt, asphalt)
 	slab("Pavement", -69, -150, -68, 18, walk, C.Concrete, concrete)
-	slab("Lane", 170, -150, 176, 18, lane, C.Asphalt, asphalt)
-	slab("Pavement", 176, -150, 177, 18, walk, C.Concrete, concrete)
-	slab("Lane", -110, 128, 210, 134, lane, C.Asphalt, asphalt)
-	slab("Pavement", -110, 134, 210, 135, walk, C.Concrete, concrete)
+	slab("Lane", 330, -150, 336, 18, lane, C.Asphalt, asphalt)
+	slab("Pavement", 336, -150, 337, 18, walk, C.Concrete, concrete)
+	slab("Lane", -110, 128, 370, 134, lane, C.Asphalt, asphalt)
+	slab("Pavement", -110, 134, 370, 135, walk, C.Concrete, concrete)
 	-- the cross streets at both ends of the main street
 	slab("CrossStreet", STREET.x0 - 24, -20, STREET.x0, 150, ROAD, C.Asphalt, asphalt)
 	slab("CrossPavement", STREET.x0 - 27, -20, STREET.x0 - 24, 150, F, C.ConcreteLight, concrete)
@@ -1122,14 +1122,14 @@ local function townGround(parent: Instance)
 		end
 	end
 	-- lamps along the lanes (glowing heads only, no real lights)
-	for _, x in { -80, -20, 40, 100, 160 } do
+	for x = -80, 340, 60 do
 		laneLamp(m, CFrame.new(x, lane, -150.6) * yaw(180))
 	end
 	for _, z in { -120, -70, -20 } do
 		laneLamp(m, CFrame.new(-62.6, lane, z) * yaw(90))
-		laneLamp(m, CFrame.new(170.6, lane, z) * yaw(-90))
+		laneLamp(m, CFrame.new(330.6, lane, z) * yaw(-90))
 	end
-	for _, x in { -80, -20, 40, 100, 160 } do
+	for x = -80, 340, 60 do
 		laneLamp(m, CFrame.new(x, lane, 128.6))
 	end
 	for _, z in { 10, 40, 92, 122 } do
@@ -1151,7 +1151,7 @@ local function boundaries(parent: Instance)
 			INVISIBLE
 		)
 	end
-	local north, west, east = Layout.BackAlley.z0, -44.6, 152.6
+	local north, west, east = Layout.BackAlley.z0, -44.6, Layout.BackAlley.x1 + 0.6
 	wall(west - 1, north - 1.1, west, STREET.frontNorth + 0.2) -- behind the west fence
 	wall(east, north - 1.1, east + 1, STREET.frontNorth + 0.2) -- behind the east fence
 	wall(west - 1, north - 1.1, east + 1, north - 0.1) -- behind the back alley fence
@@ -1218,12 +1218,12 @@ local function skyline(parent: Instance)
 			farBlock(m, CFrame.lookAt(centre, centre + facing), w, 30, rng:NextNumber(30, 96), rng)
 		end
 	end
-	local slots = { 44, 40, 52, 38, 48, 42, 56, 40, 50, 30 }
-	line(Vector3.new(-170, GRASS, -245), Vector3.new(270, GRASS, -245), SOUTH, slots)
-	line(Vector3.new(270, GRASS, 215), Vector3.new(-170, GRASS, 215), NORTH, slots)
+	local slots = { 44, 40, 52, 38, 48, 42, 56, 40, 50, 30, 46, 38, 44, 32 }
+	line(Vector3.new(-170, GRASS, -245), Vector3.new(430, GRASS, -245), SOUTH, slots)
+	line(Vector3.new(430, GRASS, 215), Vector3.new(-170, GRASS, 215), NORTH, slots)
 	local sides = { 50, 44, 60, 40, 56, 48, 62, 50, 50 }
 	line(Vector3.new(-245, GRASS, 215), Vector3.new(-245, GRASS, -245), EAST, sides)
-	line(Vector3.new(345, GRASS, -245), Vector3.new(345, GRASS, 215), WEST, sides)
+	line(Vector3.new(505, GRASS, -245), Vector3.new(505, GRASS, 215), WEST, sides)
 end
 
 ---------------------------------------------------------------------------
@@ -1244,7 +1244,7 @@ function Backdrop.build(parent: Instance)
 		{ width = 18, depth = 24, floors = 4, roof = "front", ground = "house", seed = 105 },
 	})
 	cheeseFactory(northRow)
-	row(northRow, Vector3.new(100, GRASS, -157), Vector3.new(200, GRASS, -157), SOUTH, {
+	row(northRow, Vector3.new(100, GRASS, -157), Vector3.new(360, GRASS, -157), SOUTH, {
 		{
 			width = 26,
 			depth = 30,
@@ -1259,6 +1259,22 @@ function Backdrop.build(parent: Instance)
 		{ width = 24, depth = 26, floors = 4, roof = "flat", ground = "plain", tank = true, seed = 112 },
 		{ width = 26, depth = 26, floors = 3, roof = "gable", ground = "house", seed = 113 },
 		{ width = 24, depth = 28, floors = 5, roof = "flat", ground = "plain", seed = 114 },
+		{ width = 22, depth = 24, floors = 3, roof = "front", ground = "house", seed = 115 },
+		{ width = 26, depth = 28, floors = 4, roof = "flat", ground = "plain", tank = true, seed = 116 },
+		{ width = 24, depth = 26, floors = 3, roof = "gable", ground = "house", seed = 117 },
+		{
+			width = 30,
+			depth = 30,
+			floors = 2,
+			storey = 10,
+			roof = "flat",
+			ground = "roller",
+			wall = Color3.fromRGB(116, 150, 164),
+			material = Enum.Material.Brick,
+			seed = 118,
+		},
+		{ width = 22, depth = 24, floors = 4, roof = "front", ground = "house", seed = 119 },
+		{ width = 26, depth = 28, floors = 5, roof = "flat", ground = "plain", tank = false, seed = 120 },
 	})
 
 	-- west of the side path
@@ -1273,7 +1289,7 @@ function Backdrop.build(parent: Instance)
 	})
 
 	-- east of the service yard, with a radio mast on the tallest block
-	local eastRow = row(town, Vector3.new(177, GRASS, -150), Vector3.new(177, GRASS, 18), WEST, {
+	local eastRow = row(town, Vector3.new(337, GRASS, -150), Vector3.new(337, GRASS, 18), WEST, {
 		{ width = 26, depth = 28, floors = 5, roof = "flat", ground = "plain", tank = false, seed = 131 },
 		{ width = 24, depth = 24, floors = 3, roof = "gable", ground = "house", seed = 132 },
 		{ width = 24, depth = 24, floors = 3, roof = "front", ground = "house", seed = 133 },
@@ -1369,7 +1385,7 @@ function Backdrop.build(parent: Instance)
 	diner(corners)
 	local eastSide = row(
 		corners,
-		Vector3.new(184, F, STREET.frontNorth),
+		Vector3.new(344, F, STREET.frontNorth),
 		Vector3.new(STREET.x1, F, STREET.frontNorth),
 		SOUTH,
 		{
@@ -1432,7 +1448,7 @@ function Backdrop.build(parent: Instance)
 	)
 	row(
 		corners,
-		Vector3.new(179.4, F, STREET.frontSouth),
+		Vector3.new(339.4, F, STREET.frontSouth),
 		Vector3.new(STREET.x1, F, STREET.frontSouth),
 		NORTH,
 		{
@@ -1496,7 +1512,11 @@ function Backdrop.build(parent: Instance)
 	})
 
 	-- tall flats behind the shops, with billboards facing the museum
-	local southRow = row(town, Vector3.new(210, GRASS, 135), Vector3.new(-110, GRASS, 135), NORTH, {
+	local southRow = row(town, Vector3.new(370, GRASS, 135), Vector3.new(-110, GRASS, 135), NORTH, {
+		{ width = 38, depth = 28, floors = 5, roof = "flat", ground = "plain", tank = true, seed = 174 },
+		{ width = 40, depth = 30, floors = 7, roof = "flat", ground = "plain", tank = false, seed = 175 },
+		{ width = 32, depth = 28, floors = 6, roof = "flat", ground = "plain", seed = 176 },
+		{ width = 30, depth = 26, floors = 5, roof = "gable", ground = "plain", seed = 177 },
 		{ width = 36, depth = 30, floors = 6, roof = "flat", ground = "plain", seed = 181 },
 		{ width = 32, depth = 28, floors = 5, roof = "flat", ground = "plain", tank = true, seed = 182 },
 		{ width = 40, depth = 30, floors = 7, roof = "flat", ground = "plain", tank = false, seed = 183 },
@@ -1509,7 +1529,7 @@ function Backdrop.build(parent: Instance)
 	})
 	billboard(
 		town,
-		southRow[3] * CFrame.new(0, 7 * 9 + 1.45, 8),
+		southRow[7] * CFrame.new(0, 7 * 9 + 1.45, 8),
 		26,
 		10,
 		"SEE SOMETHING? SAY SOMETHING!\n(after 9am please) — YOUR POLICE",
@@ -1518,12 +1538,22 @@ function Backdrop.build(parent: Instance)
 	)
 	billboard(
 		town,
-		southRow[7] * CFrame.new(0, 7 * 9 + 1.45, 8),
+		southRow[11] * CFrame.new(0, 7 * 9 + 1.45, 8),
 		26,
 		10,
 		"MOO-VELOUS MILK 🐄\nfrom very relaxed cows",
 		C.Cream,
 		C.RedDark
+	)
+
+	billboard(
+		town,
+		southRow[2] * CFrame.new(0, 7 * 9 + 1.45, 8),
+		26,
+		10,
+		"THE NEW EAST WING IS OPEN!\n(until 5. then it is very closed)",
+		C.TealDark,
+		C.Cheese
 	)
 
 	skyline(town)
