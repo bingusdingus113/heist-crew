@@ -31,6 +31,12 @@ local Meshes = {
 	WorkLight = require(script.Parent.Meshes.WorkLight) :: MeshKit.ModelData,
 	-- the steelwork round a 26 x 10 rooftop billboard (tools/sculpt/props_street2.py)
 	BillboardRig = require(script.Parent.Meshes.BillboardRig) :: MeshKit.ModelData,
+	-- the Night Owl Diner's chrome front and its roof sign (tools/sculpt/props_diner.py)
+	DinerFront = require(script.Parent.Meshes.DinerFront) :: MeshKit.ModelData,
+	DinerSign = require(script.Parent.Meshes.DinerSign) :: MeshKit.ModelData,
+	-- rooftop kit (tools/sculpt/props_yard.py)
+	AirCon = require(script.Parent.Meshes.AirCon) :: MeshKit.ModelData,
+	TurbineVent = require(script.Parent.Meshes.TurbineVent) :: MeshKit.ModelData,
 }
 
 local C = Build.Palette
@@ -364,14 +370,8 @@ local function building(parent: Instance, origin: CFrame, spec: Spec): Model
 			waterTank(m, at(rng:NextNumber(-w / 5, w / 5), top, d * 0.62))
 		end
 		for _ = 1, rng:NextInteger(0, 2) do
-			box(
-				m,
-				"RoofUnit",
-				Vector3.new(3, 2, 2.4),
-				at(rng:NextNumber(-w / 2 + 3, w / 2 - 3), top + 1, rng:NextNumber(3, d * 0.4)),
-				C.Steel,
-				TRIM
-			)
+			local spot = at(rng:NextNumber(-w / 2 + 3, w / 2 - 3), top, rng:NextNumber(3, d * 0.4))
+			MeshKit.place(m, Meshes.AirCon, spot * yaw(90 * rng:NextInteger(0, 3)), { scale = 0.65 })
 		end
 		if rng:NextNumber() < 0.5 then
 			box(
@@ -765,66 +765,64 @@ local function diner(parent: Instance)
 	local m = Build.model(parent, "Diner")
 	local x0, x1 = 153.8, 184
 	local w, d, h = x1 - x0, 22, 11
+	assert(math.abs(w - 30.2) < 0.01, "the sculpted diner front is 30.2 studs wide")
 	local cx = (x0 + x1) / 2
 	local origin =
 		CFrame.lookAt(Vector3.new(cx, F, STREET.frontNorth), Vector3.new(cx, F, STREET.frontNorth + 1))
 	local function at(x: number, y: number, z: number): CFrame
 		return origin * CFrame.new(x, y, z)
 	end
+	local holder: Build.Props = { decor = true, Transparency = 1, CastShadow = false }
+	-- The body follows the front's rounded corner: a box, a side box and a round post
+	-- (local +X is the west side, round the corner from the street).
 	local cream = Color3.fromRGB(244, 236, 220)
-	box(m, "Body", Vector3.new(w, h + 1.5, d), at(0, (h - 1.5) / 2, d / 2), cream, SOLID)
-	box(m, "Coping", Vector3.new(w + 0.4, 0.6, d + 0.4), at(0, h + 0.3, d / 2), shade(cream, 0.85), SOLID)
-	box(m, "RedBand", Vector3.new(w + 0.2, 2.2, 0.3), at(0, 1.6, -0.12), C.Red, TRIM)
-	box(m, "ChromeBand", Vector3.new(w + 0.3, 0.5, 0.36), at(0, 2.95, -0.15), C.Chrome, METAL)
-	local windows = box(m, "Windows", Vector3.new(w - 7, 4.6, 0.14), at(2.5, 5.7, -0.05), SHOP_GLOW, GLOW)
-	Build.pointLight(windows, Color3.fromRGB(255, 220, 170), 22, 1.2)
-	for i = 0, 7 do
-		local x = 2.5 - (w - 7) / 2 + i * (w - 7) / 7
-		box(m, "Mullion", Vector3.new(0.35, 4.7, 0.25), at(x, 5.7, -0.12), C.Chrome, METAL)
+	local rc, tall, mid = 2.2, h + 1.5, (h - 1.5) / 2
+	box(m, "Body", Vector3.new(w - rc, tall, d), at(-rc / 2, mid, d / 2), cream, SOLID)
+	box(m, "Body", Vector3.new(rc, tall, d - rc), at(w / 2 - rc / 2, mid, (d + rc) / 2), cream, SOLID)
+	cyl(m, "Corner", tall, 2 * rc, at(w / 2 - rc, mid, rc) * Build.UPRIGHT, cream, INVISIBLE)
+	-- the chrome skirt and the window sills stand up to 0.85 out from the body; the door
+	-- (x -14.1 to -10.9 in tools/sculpt/props_diner.py) has none
+	for _, span in { { -w / 2, -14.1 }, { -10.9, w / 2 - rc } } do
+		local x = (span[1] + span[2]) / 2
+		box(m, "Plinth", Vector3.new(span[2] - span[1], 3.4, 0.85), at(x, 1.7, -0.425), cream, INVISIBLE)
 	end
-	box(m, "ChromeTop", Vector3.new(w + 0.3, 0.6, 0.4), at(0, 8.3, -0.16), C.Chrome, METAL)
-	box(m, "Fascia", Vector3.new(w + 0.6, 2.0, 0.8), at(0, h - 1.0, -0.35), C.Red, TRIM)
-	-- the door, with a little chrome porch
-	local doorX = -w / 2 + 2.6
-	box(m, "Door", Vector3.new(3.2, 7, 0.24), at(doorX, 3.5, -0.1), SHOP_GLOW, GLOW)
-	box(m, "Porch", Vector3.new(5, 0.35, 2.4), at(doorX, 7.9, -1.2), C.Chrome, METAL)
-	local open =
-		box(m, "OpenSign", Vector3.new(4.2, 1.4, 0.12), at(8, 6.6, -0.2), Color3.fromRGB(255, 70, 90), GLOW)
-	lettering(open, "OPEN 24H", C.White, true, Enum.Font.GothamBlack)
-	-- side windows looking over the plaza (local +X is the west side)
-	box(m, "SideWindows", Vector3.new(0.14, 4.6, d - 8), at(w / 2 + 0.05, 5.7, d / 2), SHOP_GLOW, GLOW)
-	box(m, "SideBand", Vector3.new(0.3, 2.2, d), at(w / 2 + 0.12, 1.6, d / 2), C.Red, TRIM)
-	for i = 0, 3 do
-		box(
-			m,
-			"Mullion",
-			Vector3.new(0.25, 4.7, 0.35),
-			at(w / 2 + 0.12, 5.7, 4 + i * (d - 8) / 3),
-			C.Chrome,
-			METAL
-		)
+	box(m, "Plinth", Vector3.new(0.85, 3.4, d - rc), at(w / 2 + 0.425, 1.7, (d + rc) / 2), cream, INVISIBLE)
+	cyl(m, "Plinth", 3.4, 2 * (rc + 0.85), at(w / 2 - rc, 1.7, rc) * Build.UPRIGHT, cream, INVISIBLE)
+	MeshKit.place(m, Meshes.DinerFront, origin)
+	-- the lit windows throw warm light on the pavement and the plaza
+	local glow = box(m, "WindowLight", Vector3.new(0.4, 0.4, 0.4), at(2.5, 5.7, -0.9), cream, holder)
+	Build.pointLight(glow, Color3.fromRGB(255, 220, 170), 22, 1.2)
+	local side = box(m, "WindowLight", Vector3.new(0.4, 0.4, 0.4), at(w / 2 + 0.9, 5.7, 10), cream, holder)
+	Build.pointLight(side, Color3.fromRGB(255, 220, 170), 16, 0.9)
+	-- little neon signs hung in the windows
+	local signs = {
+		{ anchor = "OpenSign", text = "OPEN 24H", ink = Color3.fromRGB(255, 96, 128) },
+		{ anchor = "PieSign", text = "HOT PIE", ink = Color3.fromRGB(120, 220, 255) },
+	}
+	for _, sign in signs do
+		local size = MeshKit.anchorSize(Meshes.DinerFront, sign.anchor)
+		local place = MeshKit.at(Meshes.DinerFront, sign.anchor, origin)
+		local face = box(m, sign.anchor, Vector3.new(size[1], size[2], 0.02), place, C.White, holder)
+		lettering(face, sign.text, sign.ink, true, Enum.Font.GothamBlack)
 	end
-	-- roof sign with an owl on it
-	for _, x in { -6, 6 } do
-		box(m, "SignPost", Vector3.new(0.4, 4.4, 0.4), at(x, h + 2.2, 4.4), C.Charcoal, TRIM)
-	end
-	local sign = box(m, "RoofSign", Vector3.new(18, 4.2, 0.5), at(0, h + 5.4, 4), C.Navy, BIG)
-	lettering(sign, "NIGHT OWL DINER", Color3.fromRGB(255, 190, 210), true, Enum.Font.GothamBlack)
-	for _, y in { -2.25, 2.25 } do
-		box(m, "SignTube", Vector3.new(18.2, 0.3, 0.3), at(0, h + 5.4 + y, 3.7), C.Pink, GLOW)
-	end
-	local owl = at(-7.4, h + 7.5, 4)
-	local brown = Color3.fromRGB(128, 90, 62)
-	ball(m, "OwlBody", 2.6, owl * CFrame.new(0, 1.1, 0), brown, TRIM)
-	ball(m, "OwlHead", 2.1, owl * CFrame.new(0, 2.8, 0), brown, TRIM)
-	for _, x in { -0.45, 0.45 } do
-		ball(m, "OwlEye", 0.75, owl * CFrame.new(x, 2.95, -0.8), C.Cheese, GLOW)
-		box(m, "OwlEar", Vector3.new(0.35, 0.7, 0.35), owl * CFrame.new(x * 1.6, 3.85, 0), brown, TRIM)
-	end
-	box(m, "OwlBeak", Vector3.new(0.3, 0.4, 0.4), owl * CFrame.new(0, 2.55, -1.0), C.Orange, TRIM)
-	for _, x in { -4, 5 } do
-		box(m, "RoofUnit", Vector3.new(3, 2, 2.4), at(x, h + 1.6, d - 5), C.Steel, TRIM)
-	end
+	-- the roof sign, with a sleepy owl and his coffee on top
+	local roof = at(0, h, 4)
+	MeshKit.place(m, Meshes.DinerSign, roof)
+	local size = MeshKit.anchorSize(Meshes.DinerSign, "Text")
+	local face = box(
+		m,
+		"RoofSign",
+		Vector3.new(size[1], size[2], 0.02),
+		MeshKit.at(Meshes.DinerSign, "Text", roof),
+		C.White,
+		holder
+	)
+	lettering(face, "NIGHT OWL DINER", Color3.fromRGB(255, 190, 210), true, Enum.Font.GothamBlack)
+	local neon = box(m, "SignLight", Vector3.new(0.4, 0.4, 0.4), at(0, h + 5.4, 2.6), cream, holder)
+	Build.pointLight(neon, Color3.fromRGB(255, 120, 170), 14, 0.8)
+	MeshKit.place(m, Meshes.AirCon, at(-4, h, d - 5), { scale = 0.7 })
+	MeshKit.place(m, Meshes.AirCon, at(5, h, d - 5) * yaw(180), { scale = 0.7 })
+	MeshKit.place(m, Meshes.TurbineVent, at(-10, h, d - 7), { shadows = false })
 end
 
 local function laundromatExtras(parent: Instance, origin: CFrame, width: number)
